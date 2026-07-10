@@ -1,0 +1,543 @@
+{% extends "base.html" %}
+
+{% block title %}Angel Divino - Directorio de Personal{% endblock %}
+
+{% block extra_head %}
+  <style>
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .card-body {
+      padding: 16px 20px;
+    }
+
+    /* ── Filters bar ── */
+    .filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .form-control {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: .5rem .75rem;
+      font-size: .85rem;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+    }
+
+    .input-error {
+      border-color: #e53e3e !important;
+    }
+
+    .field-error {
+      display: block;
+      color: #e53e3e;
+      font-size: .75rem;
+      margin-top: 4px;
+    }
+
+    /* ── Pagination ── */
+    .pagination {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pagination-info {
+      font-size: .8rem;
+      color: var(--text-muted);
+    }
+
+    .pagination-btns {
+      display: flex;
+      gap: 5px;
+    }
+  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/chatbot_widget.css') }}">
+{% endblock %}
+
+{% block nav_directorio %}active{% endblock %}
+
+{% block content %}
+
+  {# --- (Actualizacion MARGO) Modales de agregar/editar/eliminar solo para gerente (rol 1) #}
+  {% if session['id_rol'] == 1 %}
+  <!-- ══ MODAL AGREGAR ══ -->
+  <div class="modal-overlay" id="modal-agregar">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>➕ Agregar Nuevo Trabajador</h3>
+        <button class="btn btn-ghost btn-sm" onclick="cerrarModal('modal-agregar')">✕ Cerrar</button>
+      </div>
+      <form id="form-agregar" action="{{ url_for('guardar_trabajador') }}" method="POST">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Nombres *</label>
+            <input type="text" name="nombres" class="form-control" placeholder="Nombres" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Apellidos *</label>
+            <input type="text" name="apellidos" class="form-control" placeholder="Apellidos" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">DNI *</label>
+            <input type="text" name="dni" class="form-control" placeholder="12345678" maxlength="8" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Correo electrónico</label>
+            <input type="email" name="email" class="form-control" placeholder="correo@angeldivino.pe">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Teléfono</label>
+            <input type="tel" name="telefono" class="form-control" placeholder="999 888 777">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cargo *</label>
+            <select name="cargo" class="form-control" required>
+              <option value="Conductor A1">Conductor A1</option>
+              <option value="Conductor A2">Conductor A2</option>
+              <option value="Conductor A3">Conductor A3</option>
+              <option value="Orientadora">Orientadora</option>
+              <option value="Mecánico">Mecánico</option>
+              <option value="Administración">Administración</option>
+              <option value="Recursos Humanos">Recursos Humanos</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Zona / Ruta</label>
+            <select name="id_ruta" class="form-control">
+              <option value="">Sin asignar</option>
+              {% for ruta in rutas %}
+              <option value="{{ ruta['id_ruta'] }}">{{ ruta['nombre'] }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Turno</label>
+            <select name="turno" class="form-control">
+              <option value="Mañana">Mañana</option>
+              <option value="Tarde">Tarde</option>
+              <option value="Noche">Noche</option>
+              <option value="Rotativo">Rotativo</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Estado</label>
+            <select name="estado" class="form-control">
+              <option value="Activo">Activo</option>
+              <option value="Vacaciones">Vacaciones</option>
+              <option value="Licencia">Licencia</option>
+              <option value="Inactivo">Inactivo</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:18px;">
+          <button type="button" class="btn btn-ghost" onclick="cerrarModal('modal-agregar')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">➕ Agregar Trabajador</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ══ MODAL EDITAR ══ -->
+  <div class="modal-overlay" id="modal-editar">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>✏️ Editar Información del Trabajador</h3>
+        <button class="btn btn-ghost btn-sm" onclick="cerrarModal('modal-editar')">✕ Cerrar</button>
+      </div>
+      <form id="form-editar" action="{{ url_for('actualizar_trabajador') }}" method="POST">
+        <input type="hidden" name="id_trabajador" id="edit-id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Nombres *</label>
+            <input type="text" name="nombres" id="edit-nombres" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Apellidos *</label>
+            <input type="text" name="apellidos" id="edit-apellidos" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">DNI *</label>
+            <input type="text" name="dni" id="edit-dni" class="form-control" maxlength="8" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Correo electrónico</label>
+            <input type="email" name="email" id="edit-email" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Teléfono</label>
+            <input type="tel" name="telefono" id="edit-telefono" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cargo *</label>
+            <select name="cargo" id="edit-cargo" class="form-control" required>
+              <option value="Conductor A1">Conductor A1</option>
+              <option value="Conductor A2">Conductor A2</option>
+              <option value="Conductor A3">Conductor A3</option>
+              <option value="Orientadora">Orientadora</option>
+              <option value="Mecánico">Mecánico</option>
+              <option value="Administración">Administración</option>
+              <option value="Recursos Humanos">Recursos Humanos</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Zona / Ruta</label>
+            <select name="id_ruta" id="edit-ruta" class="form-control">
+              <option value="">Sin asignar</option>
+              {% for ruta in rutas %}
+              <option value="{{ ruta['id_ruta'] }}">{{ ruta['nombre'] }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Turno</label>
+            <select name="turno" id="edit-turno" class="form-control">
+              <option value="Mañana">Mañana</option>
+              <option value="Tarde">Tarde</option>
+              <option value="Noche">Noche</option>
+              <option value="Rotativo">Rotativo</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Estado</label>
+            <select name="estado" id="edit-estado" class="form-control">
+              <option value="Activo">Activo</option>
+              <option value="Vacaciones">Vacaciones</option>
+              <option value="Licencia">Licencia</option>
+              <option value="Inactivo">Inactivo</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:18px;">
+          <button type="button" class="btn btn-ghost" onclick="cerrarModal('modal-editar')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">💾 Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ══ MODAL CONFIRMAR ELIMINACIÓN ══ -->
+  <div id="modal-confirmar" class="modal-overlay">
+    <div class="modal-box" style="max-width:400px; text-align:center;">
+      <div style="font-size:2.5rem; margin-bottom:12px;">🗑️</div>
+      <h3 style="margin-bottom:8px;">¿Eliminar trabajador?</h3>
+      <p style="color:var(--text-muted); font-size:.88rem; margin-bottom:22px;">
+        Esta acción dará de baja a <strong id="confirm-nombre"></strong>.
+        Se marcará como <em>Inactivo</em> y no se podrá deshacer.
+      </p>
+      <form id="form-eliminar" method="POST">
+        <div style="display:flex; gap:10px; justify-content:center;">
+          <button type="button" class="btn btn-ghost" onclick="cerrarConfirmar()">Cancelar</button>
+          <button type="submit" class="btn btn-danger">🗑️ Sí, dar de baja</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="page-header">
+    <div>
+      <h1>Directorio de Personal</h1>
+      <p>{{ total }} empleado{% if total != 1 %}s{% endif %} registrado{% if total != 1 %}s{% endif %} en el sistema
+      </p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost btn-sm">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        Exportar
+      </button>
+      {# --- (Actualizacion MARGO) Boton Agregar solo visible para gerente (rol 1) #}
+      {% if session['id_rol'] == 1 %}
+      <button class="btn btn-primary btn-sm" onclick="abrirModal('modal-agregar')">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+        Agregar Trabajador
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="card" style="margin-bottom:18px;">
+    <div class="card-body">
+      <div class="filters">
+        <div class="header-search" style="width:240px;">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input type="text" id="buscador2" placeholder="Buscar por nombre o DNI..." oninput="filtrarTabla()">
+        </div>
+        <select class="form-control" id="filtro-zona" onchange="filtrarTabla()" style="width:auto;">
+          <option value="">Todas las zonas</option>
+          {% for ruta in rutas %}
+          <option value="{{ ruta['nombre'] }}">{{ ruta['nombre'] }}</option>
+          {% endfor %}
+        </select>
+        <select class="form-control" id="filtro-cargo" onchange="filtrarTabla()" style="width:auto;">
+          <option value="">Todos los cargos</option>
+          <option>Conductor A1</option>
+          <option>Conductor A2</option>
+          <option>Conductor A3</option>
+          <option>Orientadora</option>
+          <option>Mecánico</option>
+          <option>Administración</option>
+          <option>Recursos Humanos</option>
+        </select>
+        <select class="form-control" id="filtro-estado" onchange="filtrarTabla()" style="width:auto;">
+          <option value="">Todos los estados</option>
+          <option>Activo</option>
+          <option>Vacaciones</option>
+          <option>Licencia</option>
+          <option>Inactivo</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla -->
+  <div class="card">
+    <div class="table-wrap">
+      <table id="tabla-trabajadores">
+        <thead>
+          <tr>
+            <th>Empleado</th>
+            <th>DNI</th>
+            {# --- (Actualizacion MARGO) Columna Fecha de Ingreso #}
+            <th>F. Ingreso</th>
+            <th>Cargo</th>
+            <th>Zona / Ruta</th>
+            <th>Turno</th>
+            <th>Estado</th>
+            {# --- (Actualizacion MARGO) Columna Accion solo visible para gerente (rol 1) #}
+            {% if session['id_rol'] == 1 %}
+            <th>Acción</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% if trabajadores %}
+          {% for t in trabajadores %}
+          <tr data-nombre="{{ t['nombre_completo'] | lower }}" data-dni="{{ t['dni'] }}" data-zona="{{ t['zona'] }}"
+            data-cargo="{{ t['cargo'] }}" data-estado="{{ t['estado'] }}">
+            <td>
+              <div style="font-weight:600">{{ t['nombre_completo'] }}</div>
+              <div style="font-size:.75rem; color:var(--text-muted)">{{ t['email'] }}</div>
+            </td>
+            <td>{{ t['dni'] }}</td>
+            {# --- (Actualizacion MARGO) Fecha formateada DD/MM/YYYY, muestra '—' si es nula #}
+            <td>{{ t['fecha_ingreso'].strftime('%d/%m/%Y') if t['fecha_ingreso'] else '—' }}</td>
+            <td>{{ t['cargo'] }}</td>
+            <td>{{ t['zona'] }}</td>
+            <td>{{ t['turno'] }}</td>
+            <td>
+              {% if t['estado'] == 'Activo' %}
+              <span class="badge badge-active">Activo</span>
+              {% elif t['estado'] == 'Vacaciones' %}
+              <span class="badge badge-pending">Vacaciones</span>
+              {% elif t['estado'] == 'Licencia' %}
+              <span class="badge badge-licencia">Licencia</span>
+              {% else %}
+              <span class="badge badge-inactive">Inactivo</span>
+              {% endif %}
+            </td>
+            {# --- (Actualizacion MARGO) Botones Ver/Editar/Eliminar solo para gerente (rol 1) #}
+            {% if session['id_rol'] == 1 %}
+            <td style="display:flex; gap:6px; align-items:center;">
+              <button class="btn btn-ghost btn-sm">Ver</button>
+              <button class="btn btn-secondary btn-sm btn-editar" data-id="{{ t['id_trabajador'] }}">
+                ✏️ Editar
+              </button>
+              <button class="btn btn-danger btn-sm btn-eliminar" data-id="{{ t['id_trabajador'] }}"
+                data-nombre="{{ t['nombre_completo'] }}">
+                🗑️
+              </button>
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+          {% else %}
+          <tr>
+            <td colspan="8" style="text-align:center; color:var(--text-muted); padding:40px;">
+              No existen registros de trabajadores.
+            </td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <span class="pagination-info" id="contador-filas">
+        Mostrando {{ trabajadores | length }} de {{ total }} resultados
+      </span>
+      <div class="pagination-btns">
+        <button class="btn btn-ghost btn-sm">‹ Anterior</button>
+        <button class="btn btn-primary btn-sm">1</button>
+        <button class="btn btn-ghost btn-sm">Siguiente ›</button>
+      </div>
+    </div>
+  </div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // ── Modales ──────────────────────────────────────────────────────────────
+  function abrirModal(id) {
+    document.getElementById(id).classList.add('open');
+  }
+  function cerrarModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  // Cerrar al hacer clic fuera del box
+  const overlays = document.querySelectorAll('.modal-overlay');
+
+  for (let i = 0; i < overlays.length; i++) {
+    overlays[i].addEventListener('click', function (e) {
+      if (e.target === this) {
+        cerrarModal(this.id);
+      }
+    });
+  }
+
+  // ── Editar: cargar datos vía fetch ───────────────────────────────────────
+  function abrirEditar(id) {
+    fetch(`/trabajador/${id}`)
+      .then(r => r.json())
+      .then(d => {
+        document.getElementById('edit-id').value = d.id_trabajador;
+        document.getElementById('edit-nombres').value = d.nombres;
+        document.getElementById('edit-apellidos').value = d.apellidos;
+        document.getElementById('edit-dni').value = d.dni;
+        document.getElementById('edit-email').value = d.email || '';
+        document.getElementById('edit-telefono').value = d.telefono || '';
+        setSelect('edit-cargo', d.cargo);
+        setSelect('edit-ruta', d.id_ruta || '');
+        setSelect('edit-turno', d.turno);
+        setSelect('edit-estado', d.estado);
+        abrirModal('modal-editar');
+      })
+      .catch(() => alert('No se pudieron cargar los datos del trabajador.'));
+  }
+
+  function setSelect(id, val) {
+    const sel = document.getElementById(id);
+    for (let opt of sel.options) {
+      opt.selected = (String(opt.value) === String(val));
+    }
+  }
+
+  // ── Eliminar ─────────────────────────────────────────────────────────────
+  let idAEliminar = null;
+
+  function solicitarEliminar(id, nombre) {
+    idAEliminar = id;
+    document.getElementById('confirm-nombre').textContent = nombre;
+    document.getElementById('form-eliminar').action = `/eliminar_trabajador/${id}`;
+    document.getElementById('modal-confirmar').classList.add('open');
+  }
+
+  function cerrarConfirmar() {
+    document.getElementById('modal-confirmar').classList.remove('open');
+    idAEliminar = null;
+  }
+
+  // ── Filtrado en vivo ──────────────────────────────────────────────────────
+  function filtrarTabla() {
+
+    const texto = document.getElementById('buscador2').value.toLowerCase();
+    const zona = document.getElementById('filtro-zona').value.toLowerCase();
+    const cargo = document.getElementById('filtro-cargo').value.toLowerCase();
+    const estado = document.getElementById('filtro-estado').value.toLowerCase();
+
+    const filas = document.querySelectorAll(
+      '#tabla-trabajadores tbody tr[data-nombre]'
+    );
+
+    let visibles = 0;
+
+    filas.forEach(fila => {
+
+      const nombre = (fila.dataset.nombre || '').toLowerCase();
+      const dni = (fila.dataset.dni || '').toLowerCase();
+      const zonaFila = (fila.dataset.zona || '').toLowerCase();
+      const cargoFila = (fila.dataset.cargo || '').toLowerCase();
+      const estadoFila = (fila.dataset.estado || '').toLowerCase();
+
+      const ok =
+        (!texto || nombre.includes(texto) || dni.includes(texto)) &&
+        (!zona || zonaFila === zona) &&
+        (!cargo || cargoFila === cargo) &&
+        (!estado || estadoFila === estado);
+
+      fila.style.display = ok ? '' : 'none';
+
+      if (ok) visibles++;
+
+    });
+
+    document.getElementById('contador-filas').textContent =
+      `Mostrando ${visibles} resultados`;
+
+  }
+
+
+  document.addEventListener('DOMContentLoaded', function () {
+
+    // BOTONES EDITAR
+    document.querySelectorAll('.btn-editar').forEach(btn => {
+
+      btn.addEventListener('click', function () {
+
+        const id = this.dataset.id;
+
+        abrirEditar(id);
+
+      });
+
+    });
+
+    // BOTONES ELIMINAR
+    document.querySelectorAll('.btn-eliminar').forEach(btn => {
+
+      btn.addEventListener('click', function () {
+
+        const id = this.dataset.id;
+        const nombre = this.dataset.nombre;
+
+        solicitarEliminar(id, nombre);
+
+      });
+
+    });
+
+  });
+</script>
+<script src="{{ url_for('static', filename='chatbot_widget.js') }}"></script>
+<script src="{{ url_for('static', filename='directorio.js') }}"></script>
+{% endblock %}

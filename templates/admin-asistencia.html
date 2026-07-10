@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Angel Divino - Registro de Asistencias</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/chatbot_widget.css') }}">
+  <style>
+    /* ── Pestañas ── */
+    .tabs-bar { display:flex; gap:4px; margin-bottom:20px; border-bottom:2px solid var(--border1); }
+    .tab-btn  { padding:10px 22px; border:none; background:none; font-size:.9rem; font-weight:600;
+                color:var(--text3); cursor:pointer; border-bottom:2px solid transparent;
+                margin-bottom:-2px; transition:.15s; border-radius:8px 8px 0 0; }
+    .tab-btn:hover  { color:var(--text1); background:var(--border1); }
+    .tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); background:none; }
+    .tab-panel { display:none; } .tab-panel.active { display:block; }
+
+    /* ── Layout manual ── */
+    .content-grid { display:grid; grid-template-columns:320px 1fr; gap:20px; align-items:start; }
+    .cal-card  { background:var(--surface); border:1px solid var(--border1); border-radius:12px; padding:16px; }
+    .cal-nav   { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .cal-nav-title { font-weight:600; color:var(--text1); }
+    .cal-grid  { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+    .cal-dow   { text-align:center; font-size:.7rem; color:var(--text3); padding:4px 0; font-weight:600; }
+    .cal-day   { text-align:center; font-size:.82rem; padding:6px 2px; border-radius:6px;
+                 cursor:pointer; color:var(--text2); line-height:1.2; position:relative; }
+    .cal-day.other  { color:var(--border2); cursor:default; }
+    .cal-day.future { opacity:.35; cursor:default; pointer-events:none; }
+    .cal-day.today  { font-weight:700; color:var(--accent); }
+    .cal-day.selected { background:var(--accent); color:#fff !important; font-weight:700; }
+    .cal-day.has-saved::after  { content:''; position:absolute; bottom:2px; left:50%;
+      transform:translateX(-50%); width:5px; height:5px; border-radius:50%; background:var(--green-tx); }
+    .cal-legend { display:flex; gap:12px; flex-wrap:wrap; margin-top:10px; font-size:.75rem; color:var(--text3); }
+    .leg { display:flex; align-items:center; gap:5px; }
+    .leg-dot { width:8px; height:8px; border-radius:50%; }
+
+    /* ── Panel derecho ── */
+    .panel-placeholder { display:flex; flex-direction:column; align-items:center;
+      justify-content:center; padding:60px 20px; text-align:center; color:var(--text3); gap:8px; }
+    .panel-placeholder .icon { font-size:2rem; }
+    .panel-day { display:flex; flex-direction:column; gap:16px; }
+    .panel-head { display:flex; justify-content:space-between; align-items:flex-start; }
+    .panel-head h2 { font-size:1.1rem; margin:0; color:var(--text1); }
+    .panel-head p  { font-size:.82rem; color:var(--text3); margin:2px 0 0; }
+    .day-summary   { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+    .summary-item  { background:var(--bg); border:1px solid var(--border1); border-radius:8px; padding:10px; text-align:center; }
+    .summary-val   { font-size:1.4rem; font-weight:700; }
+    .summary-lbl   { font-size:.72rem; color:var(--text3); }
+    .s-green{color:var(--green-tx);} .s-amber{color:var(--amber-tx);}
+    .s-red{color:#ef4444;}           .s-gray{color:var(--text3);}
+    .panel-search-input { display:flex; align-items:center; gap:8px; border:1px solid var(--border1);
+      border-radius:8px; padding:7px 12px; background:var(--bg); }
+    .panel-search-input input { border:none; background:none; outline:none;
+      width:100%; font-size:.85rem; color:var(--text1); }
+    .workers-wrap  { max-height:380px; overflow-y:auto; border:1px solid var(--border1); border-radius:8px; }
+    .workers-table { width:100%; border-collapse:collapse; }
+    .workers-table th { background:var(--surface); padding:8px 12px; font-size:.75rem;
+      color:var(--text3); text-align:left; position:sticky; top:0; z-index:1; }
+    .workers-table td { padding:10px 12px; border-top:1px solid var(--border1); vertical-align:middle; }
+    .worker-info   { display:flex; align-items:center; gap:10px; }
+    .avatar        { width:32px; height:32px; border-radius:50%; background:var(--accent);
+      color:#fff; font-size:.72rem; font-weight:700; display:flex; align-items:center;
+      justify-content:center; flex-shrink:0; }
+    .worker-name   { font-size:.85rem; font-weight:600; color:var(--text1); }
+    .worker-route  { font-size:.75rem; color:var(--text3); }
+
+    /* estados */
+    .switch-group  { display:flex; gap:5px; flex-wrap:wrap; }
+    .sw { padding:4px 10px; border-radius:6px; border:1px solid var(--border1);
+      background:var(--bg); font-size:.75rem; cursor:pointer; color:var(--text2); transition:.15s; }
+    .sw:hover { border-color:var(--accent); color:var(--accent); }
+    .sw.on-presente { background:var(--green-bg); border-color:var(--green-tx); color:var(--green-tx); font-weight:600; }
+    .sw.on-tardanza { background:var(--amber-bg); border-color:var(--amber-tx); color:var(--amber-tx); font-weight:600; }
+    .sw.on-falto    { background:#fee2e2; border-color:#ef4444; color:#ef4444; font-weight:600; }
+    .sw.on-descanso { background:var(--border1); border-color:var(--border2); color:var(--text2); font-weight:600; }
+
+    /* horas manual */
+    .hora-inputs { display:flex; gap:8px; margin-top:6px; flex-wrap:wrap; align-items:center; }
+    .hora-input-wrap { display:flex; align-items:center; gap:4px; }
+    .hora-input-wrap label { font-size:.72rem; color:var(--text3); white-space:nowrap; }
+    .hora-input-wrap input[type=time] { padding:3px 7px; border:1px solid var(--border1);
+      border-radius:6px; background:var(--bg); color:var(--text1); font-size:.8rem; cursor:pointer; }
+    .hora-input-wrap input[type=time]:focus { border-color:var(--accent); outline:none; }
+
+    .panel-actions { display:flex; justify-content:space-between; align-items:center;
+      padding:10px 0 0; border-top:1px solid var(--border1); gap:10px; flex-wrap:wrap; }
+    .badge-saved   { background:var(--green-bg); color:var(--green-tx); }
+    .badge-today   { background:var(--accent); color:#fff; }
+    .badge-pending { background:var(--amber-bg); color:var(--amber-tx); }
+
+    /* ── Simulador huella ── */
+    .fichaje-header { display:flex; align-items:center; justify-content:space-between;
+      flex-wrap:wrap; gap:12px; margin-bottom:20px; }
+    .fichaje-fecha  { font-size:1rem; font-weight:600; color:var(--text1); }
+    .fichaje-reloj  { font-size:1.6rem; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; }
+    .fichaje-grid   { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; }
+    .fichaje-card   { background:var(--surface); border:1px solid var(--border1); border-radius:14px;
+      padding:20px 16px; display:flex; flex-direction:column; align-items:center;
+      gap:10px; cursor:pointer; transition:.2s; user-select:none; position:relative; overflow:hidden; }
+    .fichaje-card:hover { border-color:var(--accent); transform:translateY(-2px); box-shadow:0 4px 16px rgba(0,0,0,.08); }
+    .fichaje-card.scanning { animation:pulse-border .5s ease-in-out; }
+    @keyframes pulse-border { 0%,100%{border-color:var(--accent)} 50%{border-color:#10b981;box-shadow:0 0 0 4px rgba(16,185,129,.2)} }
+    .fichaje-avatar { width:56px; height:56px; border-radius:50%; background:var(--accent);
+      color:#fff; font-size:1.1rem; font-weight:700; display:flex; align-items:center; justify-content:center; }
+    .fichaje-name   { font-size:.9rem; font-weight:700; color:var(--text1); text-align:center; }
+    .fichaje-zona   { font-size:.75rem; color:var(--text3); text-align:center; }
+    .fichaje-estado { display:flex; flex-direction:column; align-items:center; gap:2px; width:100%; }
+    .fichaje-huella { font-size:2rem; transition:.3s; }
+    .fichaje-info   { font-size:.75rem; color:var(--text3); text-align:center; min-height:36px; }
+    .fichaje-info.entrada-ok { color:var(--green-tx); font-weight:600; }
+    .fichaje-info.salida-ok  { color:#6366f1; font-weight:600; }
+    .fichaje-badge  { position:absolute; top:8px; right:8px; font-size:.65rem;
+      padding:2px 7px; border-radius:10px; font-weight:700; }
+    .fiche-e { background:var(--green-bg); color:var(--green-tx); }
+    .fiche-s { background:#ede9fe; color:#6366f1; }
+    .fiche-c { background:var(--border1); color:var(--text3); }
+    .ripple  { position:absolute; border-radius:50%; background:rgba(99,102,241,.25);
+      transform:scale(0); animation:ripple .5s ease-out forwards; pointer-events:none; }
+    @keyframes ripple { to{transform:scale(6);opacity:0} }
+    .fichaje-legend { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:16px; font-size:.78rem; color:var(--text3); }
+    .fichaje-legend span { display:flex; align-items:center; gap:5px; }
+    .dot-g { width:8px;height:8px;border-radius:50%;background:var(--green-tx); }
+    .dot-p { width:8px;height:8px;border-radius:50%;background:#6366f1; }
+    .dot-n { width:8px;height:8px;border-radius:50%;background:var(--border2); }
+
+    .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+      background:var(--text1); color:var(--bg); padding:10px 22px; border-radius:8px;
+      font-size:.85rem; opacity:0; pointer-events:none; transition:.25s; z-index:9999; }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+    .toast.warn { background:#f59e0b; }
+    .toast.ok   { background:#10b981; }
+    @media(max-width:900px){ .content-grid{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">AD</div>
+      <div class="brand-text"><strong>Angel Divino</strong><small>RECURSOS HUMANOS</small></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-group">
+        <a class="nav-label" href="{{ url_for('index') }}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg><span>Panel Principal</span>
+        </a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">Postulantes</div>
+        <div class="nav-item"><a class="nav-label" href="{{ url_for('ofertas') }}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+          </svg><span>Ofertas Laborales</span></a></div>
+        <div class="nav-item"><a class="nav-label" href="{{ url_for('seguimiento') }}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg><span>Seguimiento</span></a></div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">Trabajadores</div>
+        <div class="nav-item"><a class="nav-label" href="{{ url_for('listar_trabajadores') }}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+          </svg><span>Directorio</span></a></div>
+        <div class="nav-item"><a class="nav-label" href="{{ url_for('asistencia') }}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg><span>Mis Asistencias</span></a></div>
+        <div class="nav-item"><a class="nav-label" href="{{ url_for('solicitudes') }}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          </svg><span>Solicitudes</span></a></div>
+        <div class="nav-item"><a class="nav-label" href="{{ url_for('pagos') }}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+          </svg><span>Pagos y Beneficios</span></a></div>
+        <div class="nav-item"><a class="nav-label" href="{{ url_for('incidencias') }}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg><span>Reporte de Incidencias</span></a></div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">Administración</div>
+        <div class="nav-item"><a class="nav-label active" href="{{ url_for('admin_asistencia') }}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg><span>Registro de Asistencias</span></a></div>
+        <div class="nav-item"><a class="nav-label" href="{{ url_for('admin_postulaciones') }}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+            <polyline points="16 11 18 13 22 9"/>
+          </svg><span>Postulaciones</span></a></div>
+        <div class="nav-item"><a class="nav-label" href="{{ url_for('admin_dashboard') }}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg><span>Gestión de Peticiones</span></a></div>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- HEADER -->
+  <header class="header">
+    <label for="sidebar-toggle" class="header-toggle-label" title="Menú">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+        <line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/>
+        <line x1="3" y1="18" x2="21" y2="18"/>
+      </svg>
+    </label>
+    <div class="header-title">Angel <span>Divino</span> · RRHH</div>
+    <div class="header-spacer"></div>
+    <div class="header-search">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" placeholder="Buscar empleado, oferta...">
+    </div>
+    <div class="header-notif">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+      </svg><span class="dot"></span>
+    </div>
+    <div class="profile-wrapper" id="profileWrapper">
+      <div class="header-badge" id="profileBtn" tabindex="0" role="button">
+        <div class="user-avatar">{{ session['avatar_iniciales'] }}</div>
+      </div>
+      <div class="profile-dropdown" id="profileDropdown">
+        <div class="profile-dropdown-header">
+          <div class="profile-dropdown-avatar">
+            <div class="user-avatar">{{ session['avatar_iniciales'] }}</div>
+          </div>
+          <div class="profile-dropdown-info">
+            <strong>{{ session['nombres'] }} {{ session['apellidos'] }}</strong>
+            <small>Admin. RRHH</small>
+          </div>
+        </div>
+        <div class="profile-dropdown-body">
+          <a href="#" class="profile-menu-item">Mi Perfil</a>
+          <div class="profile-menu-divider"></div>
+          <button class="profile-menu-item logout" onclick="cerrarSesion()">Cerrar Sesión</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    {% set MESES = ['','Enero','Febrero','Marzo','Abril','Mayo','Junio',
+                    'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'] %}
+    {% set mes_ant  = mes - 1 if mes > 1 else 12 %}
+    {% set anio_ant = anio if mes > 1 else anio - 1 %}
+    {% set mes_sig  = mes + 1 if mes < 12 else 1 %}
+    {% set anio_sig = anio if mes < 12 else anio + 1 %}
+
+    <div class="page-header">
+      <div>
+        <h1>Registro de Asistencias</h1>
+        <p>{{ MESES[mes] }} {{ anio }}</p>
+      </div>
+      <div class="actions">
+        <a href="{{ url_for('admin_asistencia', anio=anio_ant, mes=mes_ant) }}" class="btn btn-ghost btn-sm">◀ {{ MESES[mes_ant] }}</a>
+        {% if not (anio_sig > hoy.year or (anio_sig == hoy.year and mes_sig > hoy.month)) %}
+        <a href="{{ url_for('admin_asistencia', anio=anio_sig, mes=mes_sig) }}" class="btn btn-ghost btn-sm">{{ MESES[mes_sig] }} ▶</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- PESTAÑAS -->
+    <div class="tabs-bar">
+      <button class="tab-btn active" onclick="switchTab('manual', this)">📋 Registro Manual</button>
+      <button class="tab-btn" onclick="switchTab('huella', this)">🖐️ Simulador de Huella</button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════
+         PESTAÑA 1 — REGISTRO MANUAL
+    ══════════════════════════════════════════════════════════ -->
+    <div id="tab-manual" class="tab-panel active">
+      <div class="content-grid">
+        <!-- Calendario -->
+        <div>
+          <div class="cal-card">
+            <div class="cal-nav">
+              <span class="cal-nav-title">{{ MESES[mes] }} {{ anio }}</span>
+            </div>
+            <div class="cal-grid">
+              <div class="cal-dow">Dom</div><div class="cal-dow">Lun</div>
+              <div class="cal-dow">Mar</div><div class="cal-dow">Mié</div>
+              <div class="cal-dow">Jue</div><div class="cal-dow">Vie</div>
+              <div class="cal-dow">Sáb</div>
+              {% for _ in range(primer_dow_dom) %}<div class="cal-day other"></div>{% endfor %}
+              {% for d in range(1, dias_en_mes + 1) %}
+                {% set fecha_str = '%04d-%02d-%02d'|format(anio, mes, d) %}
+                {% set es_hoy    = (anio == hoy.year and mes == hoy.month and d == hoy.day) %}
+                {% set es_futuro = (anio > hoy.year) or (anio == hoy.year and mes > hoy.month) or (anio == hoy.year and mes == hoy.month and d > hoy.day) %}
+                <div id="cal-cell-{{ d }}"
+                     class="cal-day{% if es_hoy %} today{% endif %}{% if es_futuro %} future{% endif %}"
+                     data-fecha="{{ fecha_str }}" data-d="{{ d }}"
+                     {% if not es_futuro %}onclick="selectDay('{{ fecha_str }}', {{ d }})"{% endif %}>{{ d }}</div>
+              {% endfor %}
+            </div>
+            <div class="cal-legend">
+              <span class="leg"><span class="leg-dot" style="background:var(--green-tx)"></span> Guardado</span>
+              <span class="leg"><span class="leg-dot" style="background:var(--amber-tx)"></span> Sin guardar</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel derecho -->
+        <div id="rightPanel">
+          <div class="panel-placeholder">
+            <div class="icon">📅</div>
+            <p>Selecciona un día del calendario</p>
+            <small>Los días futuros no están disponibles</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════
+         PESTAÑA 2 — SIMULADOR DE HUELLA
+    ══════════════════════════════════════════════════════════ -->
+    <div id="tab-huella" class="tab-panel">
+      <div class="fichaje-header">
+        <div>
+          <div class="fichaje-fecha" id="fichajeHoy"></div>
+          <small style="color:var(--text3)">Toca la tarjeta del trabajador para registrar entrada o salida</small>
+        </div>
+        <div class="fichaje-reloj" id="fichajeReloj">--:--:--</div>
+      </div>
+
+      <div class="fichaje-legend">
+        <span><span class="dot-g"></span> Entrada registrada</span>
+        <span><span class="dot-p"></span> Salida registrada</span>
+        <span><span class="dot-n"></span> Sin fichar</span>
+      </div>
+
+      <div class="fichaje-grid" id="fichajeGrid">
+        <div class="panel-placeholder"><div class="icon">⏳</div><p>Cargando trabajadores…</p></div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="footer">
+    <span>© 2026 <strong>Transportes Angel Divino</strong> · Área de Recursos Humanos</span>
+    <span>Sistema RRHH v2.4.1 · <a href="#">Soporte</a></span>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+// ── Datos de Flask ────────────────────────────────────────────────────────────
+const DIAS_GUARDADOS = {{ dias_guardados_json | safe }};
+const HOY_STR = "{{ hoy.strftime('%Y-%m-%d') }}";
+
+// ── Pestañas ──────────────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'huella') initFichaje();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PESTAÑA 1 — REGISTRO MANUAL
+// ══════════════════════════════════════════════════════════════════════════════
+let selectedFecha = null;
+let state  = {};   // { id_trabajador: 'presente'|'tardanza'|'falto'|'descanso' }
+let loaded = {};   // datos de BD para el día
+let searchQuery = '';
+
+// Marcar días guardados en calendario al cargar
+document.querySelectorAll('.cal-day[data-fecha]').forEach(el => {
+  if (DIAS_GUARDADOS[el.dataset.fecha]) el.classList.add('has-saved');
+});
+
+// Seleccionar hoy al cargar
+const todayCell = document.querySelector('.cal-day.today');
+if (todayCell) selectDay(HOY_STR, {{ hoy.day }});
+
+function selectDay(fecha, d) {
+  document.querySelectorAll('.cal-day.selected').forEach(e => e.classList.remove('selected'));
+  const cell = document.getElementById('cal-cell-' + d);
+  if (cell) cell.classList.add('selected');
+  selectedFecha = fecha;
+  state = {}; searchQuery = '';
+  loadDay(fecha);
+}
+
+async function loadDay(fecha) {
+  document.getElementById('rightPanel').innerHTML =
+    '<div class="panel-placeholder"><div class="icon">⏳</div><p>Cargando…</p></div>';
+  try {
+    const resp = await fetch(`/asistencias/dia?fecha=${fecha}`);
+    const data = await resp.json();
+    loaded = {};
+    const MAPA = {'Presente':'presente','Tardanza':'tardanza',
+                  'Falta justificada':'falto','Falta injustificada':'falto','Descanso':'descanso'};
+    data.forEach(r => {
+      loaded[r.id_trabajador] = r;
+      if (r.estado) state[r.id_trabajador] = MAPA[r.estado] || null;
+    });
+    renderPanel(fecha, data);
+  } catch(e) {
+    document.getElementById('rightPanel').innerHTML =
+      '<div class="panel-placeholder"><p>Error al cargar datos</p></div>';
+  }
+}
+
+function setStatus(idTrab, val) {
+  state[idTrab] = (state[idTrab] === val) ? null : val;
+  const row = document.getElementById('row-' + idTrab);
+  if (!row) return;
+  ['presente','tardanza','falto','descanso'].forEach(s => {
+    const btn = row.querySelector('.sw-' + s);
+    if (btn) btn.classList.toggle('on-' + s, state[idTrab] === s);
+  });
+  updateSummary(); updateActions();
+}
+
+function updateSummary() {
+  let p=0,t=0,f=0;
+  Object.values(state).forEach(s => {
+    if(s==='presente') p++;
+    else if(s==='tardanza') t++;
+    else if(s==='falto') f++;
+  });
+  const total = Object.keys(loaded).length;
+  const sin = total - p - t - f - Object.values(state).filter(s=>s==='descanso').length;
+  const sp=document.getElementById('sum-p'); if(sp) sp.textContent=p;
+  const st=document.getElementById('sum-t'); if(st) st.textContent=t;
+  const sf=document.getElementById('sum-f'); if(sf) sf.textContent=f;
+  const sn=document.getElementById('sum-n'); if(sn) sn.textContent=Math.max(0,sin);
+}
+
+function updateActions() {
+  const el = document.getElementById('panelActions');
+  if (!el) return;
+  const yaGuardado = DIAS_GUARDADOS[selectedFecha];
+  const total = Object.keys(loaded).length;
+  const sinReg = Object.keys(loaded).filter(id => !state[parseInt(id)]).length;
+  if (yaGuardado) {
+    el.innerHTML = `<span style="font-size:.82rem;color:var(--text3)">🔒 Guardado en la base de datos</span>
+      <button class="btn btn-ghost btn-sm" onclick="editDay()">✏️ Editar</button>`;
+  } else {
+    el.innerHTML = `<span style="font-size:.82rem;color:var(--text3)">${sinReg > 0 ? sinReg + ' sin registrar' : '✓ Todos registrados'}</span>
+      <button class="btn btn-primary btn-sm" onclick="saveDay()">💾 Guardar asistencia</button>`;
+  }
+}
+
+function renderPanel(fecha, trabajadores) {
+  const yaGuardado = !!DIAS_GUARDADOS[fecha];
+  const dow = new Date(fecha + 'T00:00:00').getDay();
+  const DOWS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const MESS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const [y,m,d] = fecha.split('-');
+  const title = DOWS[dow].charAt(0).toUpperCase()+DOWS[dow].slice(1)+' '+parseInt(d)+' de '+MESS[parseInt(m)-1]+' '+y;
+  const badge = yaGuardado
+    ? '<span class="badge badge-saved">✓ Guardado</span>'
+    : (fecha===HOY_STR ? '<span class="badge badge-today">Hoy</span>' : '<span class="badge badge-pending">Sin guardar</span>');
+
+  document.getElementById('rightPanel').innerHTML = `
+    <div class="panel-day">
+      <div class="panel-head">
+        <div><h2>${title}</h2><p>${trabajadores.length} trabajadores</p></div>
+        ${badge}
+      </div>
+      <div class="day-summary">
+        <div class="summary-item"><div class="summary-val s-green" id="sum-p">0</div><div class="summary-lbl">Presentes</div></div>
+        <div class="summary-item"><div class="summary-val s-amber" id="sum-t">0</div><div class="summary-lbl">Tardanzas</div></div>
+        <div class="summary-item"><div class="summary-val s-red"   id="sum-f">0</div><div class="summary-lbl">Faltas</div></div>
+        <div class="summary-item"><div class="summary-val s-gray"  id="sum-n">0</div><div class="summary-lbl">Sin registrar</div></div>
+      </div>
+      <div class="panel-search-input">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" placeholder="Buscar trabajador o ruta…" oninput="filterWorkers(this.value)">
+      </div>
+      <div class="workers-wrap">
+        <table class="workers-table">
+          <thead><tr><th>Trabajador</th><th>Estado</th><th>Hora entrada</th><th>Hora salida</th></tr></thead>
+          <tbody id="workersBody"></tbody>
+        </table>
+      </div>
+      <div class="panel-actions" id="panelActions"></div>
+    </div>`;
+
+  renderRows(trabajadores);
+  updateSummary();
+  updateActions();
+}
+
+function renderRows(trabajadores) {
+  const tbody = document.getElementById('workersBody');
+  if (!tbody) return;
+  const q = searchQuery.toLowerCase();
+  const filtered = q
+    ? trabajadores.filter(w => w.nombre_completo.toLowerCase().includes(q) || w.zona.toLowerCase().includes(q))
+    : trabajadores;
+
+  tbody.innerHTML = filtered.map(w => {
+    const s  = state[w.id_trabajador];
+    const he = loaded[w.id_trabajador]?.hora_entrada || '';
+    const hs = loaded[w.id_trabajador]?.hora_salida  || '';
+    const sinHora = (s === 'falto' || s === 'descanso');
+    return `<tr id="row-${w.id_trabajador}">
+      <td><div class="worker-info">
+        <div class="avatar">${w.avatar_iniciales || w.nombre_completo.slice(0,2).toUpperCase()}</div>
+        <div><div class="worker-name">${w.nombre_completo}</div>
+             <div class="worker-route">${w.zona}</div></div>
+      </div></td>
+      <td><div class="switch-group">
+        <button class="sw sw-presente ${s==='presente'?'on-presente':''}" onclick="setStatus(${w.id_trabajador},'presente')">✓ Presente</button>
+        <button class="sw sw-tardanza ${s==='tardanza'?'on-tardanza':''}" onclick="setStatus(${w.id_trabajador},'tardanza')">⏱ Tardanza</button>
+        <button class="sw sw-falto   ${s==='falto'   ?'on-falto'   :''}" onclick="setStatus(${w.id_trabajador},'falto')">✕ Faltó</button>
+        <button class="sw sw-descanso ${s==='descanso'?'on-descanso':''}" onclick="setStatus(${w.id_trabajador},'descanso')">🏖 Descanso</button>
+      </div></td>
+      <td>${sinHora ? '<span style="color:var(--text3);font-size:.8rem">—</span>'
+        : `<input type="time" value="${he}" onchange="setHora(${w.id_trabajador},'entrada',this.value)"
+            style="width:100px" ${DIAS_GUARDADOS[selectedFecha] && !editMode ? 'disabled' : ''}>`}</td>
+      <td>${sinHora ? '<span style="color:var(--text3);font-size:.8rem">—</span>'
+        : `<input type="time" value="${hs}" onchange="setHora(${w.id_trabajador},'salida',this.value)"
+            style="width:100px" ${DIAS_GUARDADOS[selectedFecha] && !editMode ? 'disabled' : ''}>`}</td>
+    </tr>`;
+  }).join('');
+}
+
+let editMode = false;
+function setHora(idTrab, tipo, val) {
+  if (!loaded[idTrab]) loaded[idTrab] = {};
+  if (tipo === 'entrada') loaded[idTrab].hora_entrada = val;
+  else                    loaded[idTrab].hora_salida  = val;
+}
+
+function filterWorkers(val) {
+  searchQuery = val;
+  renderRows(Object.values(loaded));
+}
+
+async function saveDay() {
+  const sinReg = Object.keys(loaded).filter(id => !state[parseInt(id)]).length;
+  if (sinReg > 0) { showToast(`Faltan ${sinReg} trabajadores por registrar`, 'warn'); return; }
+  const MAPA = {'presente':'Presente','tardanza':'Tardanza','falto':'Falta injustificada','descanso':'Descanso'};
+  const registros = Object.keys(loaded).map(id => ({
+    id_trabajador: parseInt(id),
+    estado:        MAPA[state[parseInt(id)]] || 'Presente',
+    hora_entrada:  (state[parseInt(id)] === 'falto' || state[parseInt(id)] === 'descanso') ? null : (loaded[id].hora_entrada || null),
+    hora_salida:   (state[parseInt(id)] === 'falto' || state[parseInt(id)] === 'descanso') ? null : (loaded[id].hora_salida  || null),
+  }));
+  const fd = new FormData();
+  fd.append('fecha', selectedFecha);
+  fd.append('registros', JSON.stringify(registros));
+  try {
+    const resp = await fetch('/guardar_asistencias_dia', {method:'POST', body:fd});
+    const data = await resp.json();
+    if (data.ok) {
+      DIAS_GUARDADOS[selectedFecha] = true;
+      editMode = false;
+      const d = parseInt(selectedFecha.split('-')[2]);
+      const cell = document.getElementById('cal-cell-' + d);
+      if (cell) cell.classList.add('has-saved');
+      showToast('✓ Asistencia guardada correctamente', 'ok');
+      updateActions();
+      renderRows(Object.values(loaded));
+    } else showToast('Error al guardar', 'warn');
+  } catch(e) { showToast('Error de red', 'warn'); }
+}
+
+function editDay() {
+  editMode = true;
+  delete DIAS_GUARDADOS[selectedFecha];
+  showToast('Registro desbloqueado para edición');
+  updateActions();
+  renderRows(Object.values(loaded));
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PESTAÑA 2 — SIMULADOR DE HUELLA
+// ══════════════════════════════════════════════════════════════════════════════
+let fichajeData  = {};   // { id_trabajador: {hora_entrada, hora_salida, ...} }
+let fichajeInited = false;
+
+function initFichaje() {
+  if (fichajeInited) return;
+  fichajeInited = true;
+  startClock();
+  loadFichaje();
+}
+
+function startClock() {
+  const MESES_F = ['enero','febrero','marzo','abril','mayo','junio',
+                   'julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const DIAS_F  = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  function tick() {
+    const now = new Date();
+    document.getElementById('fichajeReloj').textContent =
+      now.toLocaleTimeString('es-PE', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+    document.getElementById('fichajeHoy').textContent =
+      DIAS_F[now.getDay()] + ', ' + now.getDate() + ' de ' + MESES_F[now.getMonth()] + ' ' + now.getFullYear();
+  }
+  tick(); setInterval(tick, 1000);
+}
+
+async function loadFichaje() {
+  try {
+    const resp = await fetch(`/asistencias/dia?fecha=${HOY_STR}`);
+    const data = await resp.json();
+    fichajeData = {};
+    data.forEach(r => fichajeData[r.id_trabajador] = r);
+    renderFichaje(data);
+  } catch(e) {
+    document.getElementById('fichajeGrid').innerHTML =
+      '<div class="panel-placeholder"><p>Error al cargar trabajadores</p></div>';
+  }
+}
+
+function renderFichaje(trabajadores) {
+  document.getElementById('fichajeGrid').innerHTML = trabajadores.map(w => {
+    const he = w.hora_entrada;
+    const hs = w.hora_salida;
+    let badge = '', info = '', huella = '🖐️';
+    if (hs) {
+      badge = '<span class="fichaje-badge fiche-s">Completo</span>';
+      info  = `<span class="fichaje-info salida-ok">✓ Entrada: ${he}<br>✓ Salida: ${hs}</span>`;
+      huella = '✅';
+    } else if (he) {
+      badge = '<span class="fichaje-badge fiche-e">En turno</span>';
+      info  = `<span class="fichaje-info entrada-ok">✓ Entrada: ${he}<br><span style="color:var(--text3)">Toca para registrar salida</span></span>`;
+      huella = '🟢';
+    } else {
+      badge = '<span class="fichaje-badge fiche-c">Sin fichar</span>';
+      info  = '<span class="fichaje-info">Toca para registrar entrada</span>';
+    }
+    return `<div class="fichaje-card" id="fcard-${w.id_trabajador}"
+              onclick="fichar(${w.id_trabajador}, event)">
+      ${badge}
+      <div class="fichaje-avatar">${w.avatar_iniciales || w.nombre_completo.slice(0,2).toUpperCase()}</div>
+      <div class="fichaje-name">${w.nombre_completo}</div>
+      <div class="fichaje-zona">${w.zona}</div>
+      <div class="fichaje-huella" id="fhuella-${w.id_trabajador}">${huella}</div>
+      <div id="finfo-${w.id_trabajador}">${info}</div>
+    </div>`;
+  }).join('');
+}
+
+async function fichar(idTrab, event) {
+  const card  = document.getElementById('fcard-' + idTrab);
+  const data  = fichajeData[idTrab] || {};
+  const tipo  = data.hora_entrada ? 'salida' : 'entrada';
+
+  // Si ya tiene ambas horas, no hace nada
+  if (data.hora_entrada && data.hora_salida) {
+    showToast('Este trabajador ya completó su jornada', 'warn'); return;
+  }
+
+  // Animación ripple
+  const ripple = document.createElement('span');
+  ripple.className = 'ripple';
+  const rect = card.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  ripple.style.cssText = `width:${size}px;height:${size}px;left:${event.clientX-rect.left-size/2}px;top:${event.clientY-rect.top-size/2}px`;
+  card.appendChild(ripple);
+  card.classList.add('scanning');
+  setTimeout(() => { card.classList.remove('scanning'); ripple.remove(); }, 600);
+
+  // Sonido (simulado con AudioContext)
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value = tipo === 'entrada' ? 880 : 660;
+    gain.gain.setValueAtTime(.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .3);
+    osc.start(); osc.stop(ctx.currentTime + .3);
+  } catch(_) {}
+
+  // Registrar en BD
+  const fd = new FormData();
+  fd.append('id_trabajador', idTrab);
+  fd.append('fecha', HOY_STR);
+  fd.append('tipo', tipo);
+
+  // Si es primer fichaje, primero guardar el registro de asistencia
+  if (!data.id_asistencia) {
+    const fd2 = new FormData();
+    fd2.append('fecha', HOY_STR);
+    fd2.append('registros', JSON.stringify([{
+      id_trabajador: idTrab,
+      estado: 'Presente',
+      hora_entrada: null,
+      hora_salida: null
+    }]));
+    await fetch('/guardar_asistencias_dia', {method:'POST', body:fd2});
+  }
+
+  try {
+    const resp = await fetch('/registrar_hora', {method:'POST', body:fd});
+    const result = await resp.json();
+    if (result.ok) {
+      // Actualizar datos locales
+      if (!fichajeData[idTrab]) fichajeData[idTrab] = {};
+      if (tipo === 'entrada') {
+        fichajeData[idTrab].hora_entrada = result.hora;
+        fichajeData[idTrab].id_asistencia = true;
+        document.getElementById('fhuella-' + idTrab).textContent = '🟢';
+        document.getElementById('finfo-' + idTrab).innerHTML =
+          `<span class="fichaje-info entrada-ok">✓ Entrada: ${result.hora}<br><span style="color:var(--text3)">Toca para registrar salida</span></span>`;
+        const badge = card.querySelector('.fichaje-badge');
+        if(badge){ badge.textContent='En turno'; badge.className='fichaje-badge fiche-e'; }
+        showToast(`✓ Entrada registrada: ${result.hora}`, 'ok');
+      } else {
+        fichajeData[idTrab].hora_salida = result.hora;
+        document.getElementById('fhuella-' + idTrab).textContent = '✅';
+        document.getElementById('finfo-' + idTrab).innerHTML =
+          `<span class="fichaje-info salida-ok">✓ Entrada: ${fichajeData[idTrab].hora_entrada}<br>✓ Salida: ${result.hora}</span>`;
+        const badge = card.querySelector('.fichaje-badge');
+        if(badge){ badge.textContent='Completo'; badge.className='fichaje-badge fiche-s'; }
+        showToast(`✓ Salida registrada: ${result.hora}`, 'ok');
+      }
+    } else showToast('Error al registrar', 'warn');
+  } catch(e) { showToast('Error de red', 'warn'); }
+}
+
+// ── Utilidades ────────────────────────────────────────────────────────────────
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type === 'warn' ? ' warn' : type === 'ok' ? ' ok' : '');
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+const profileWrapper = document.getElementById('profileWrapper');
+const profileBtn     = document.getElementById('profileBtn');
+profileBtn.addEventListener('click', e => { e.stopPropagation(); profileWrapper.classList.toggle('open'); });
+document.addEventListener('click', e => { if (!profileWrapper.contains(e.target)) profileWrapper.classList.remove('open'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') profileWrapper.classList.remove('open'); });
+function cerrarSesion() { window.location.href = "{{ url_for('logout') }}"; }
+</script>
+<script>
+  window.AD_CHATBOT_USER = {
+    rol:     "{{ session.get('rol', '') }}",
+    id_rol:  {{ session.get('id_rol', 0) }},
+    nombres: "{{ session.get('nombres', '') }}"
+  };
+</script>
+<script src="{{ url_for('static', filename='chatbot_widget.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Error del Servidor</title>
+  <style>
+    body { font-family:'Segoe UI',Arial,sans-serif; background:#f3f4f6; display:flex; justify-content:center; align-items:center; height:100vh; margin:0; }
+    .card { background:#fff; padding:2.5rem; border-radius:12px; text-align:center; box-shadow:0 10px 25px rgba(0,0,0,.1); max-width:400px; border-top:6px solid #dc2626; }
+    .icon { font-size:3.5rem; margin-bottom:1rem; }
+    h2 { color:#dc2626; margin-bottom:.5rem; }
+    p { color:#6b7280; margin-bottom:2rem; font-size:.9rem; }
+    .btn { display:inline-block; padding:.75rem 1.5rem; background:#4f46e5; color:#fff; text-decoration:none; border-radius:6px; font-weight:600; }
+    small { display:block; margin-top:1rem; color:#9ca3af; font-family:monospace; font-size:.78rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">🖥️💥</div>
+    <h2>Error interno</h2>
+    <p>Ocurrió un problema en el servidor. El equipo de soporte ya fue notificado.</p>
+    <a href="{{ url_for('listar_trabajadores') }}" class="btn">← Volver al inicio</a>
+    <small>Error 500 · Internal Server Error</small>
+  </div>
+</body>
+</html>

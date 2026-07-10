@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}Angel Divino - Reporte de Incidencias{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/chatbot_widget.css') }}">
+{% endblock %}
+
+{% block nav_incidencias %}active{% endblock %}
+
+{% block content %}
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="page-header">
+    <div>
+      <h1>Reporte de Incidencias</h1>
+      <p>Canal confidencial para reportar situaciones de agresión o falta de respeto</p>
+    </div>
+  </div>
+
+  <div class="confidential-notice">
+    <div class="icon">🔒</div>
+    <div>
+      <h4>Canal Confidencial y Seguro</h4>
+      <p>Tu reporte es completamente confidencial. Solo el área de Recursos Humanos de nivel directivo tiene
+        acceso. No habrá represalias de ningún tipo. Tu bienestar es nuestra prioridad.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>📋 Formulario de Reporte</h3>
+    </div>
+    <div class="card-body">
+
+      <form action="{{ url_for('guardar_incidencia') }}" method="POST" enctype="multipart/form-data">
+
+        <div class="form-grid">
+
+          <!-- ID DEL TRABAJADOR -->
+          <div class="form-group">
+            <label class="form-label">Trabajador *</label>
+            <input type="text"
+                   class="form-control"
+                   value="{{ session['nombres'] }} {{ session['apellidos'] }}"
+                   disabled
+                   style="background:#f4f4f8; color:#666;">
+          </div>
+
+          <!-- ID RUTA -->
+          <div class="form-group">
+            <label class="form-label">Sede / Zona del incidente</label>
+            <select name="id_ruta" class="form-control">
+            <option value="">— Sin sede específica —</option>
+            {% for ruta in rutas %}
+            <option value="{{ ruta.id_ruta }}">{{ ruta.nombre }}</option>
+            {% endfor %}
+            </select>
+          </div>
+
+          <!-- TIPOO -->
+          <div class="form-group">
+            <label class="form-label">Tipo de incidencia *</label>
+
+            <select name="tipo" class="form-control" required>
+              <option value="">— Seleccionar —</option>
+              <option value="Agresión verbal">Agresión verbal</option>
+              <option value="Agresión física">Agresión física</option>
+              <option value="Acoso laboral (mobbing)">Acoso laboral (mobbing)</option>
+              <option value="Acoso sexual">Acoso sexual</option>
+              <option value="Discriminación">Discriminación</option>
+              <option value="Falta de respeto por parte de superior">
+                Falta de respeto por parte de superior
+              </option>
+              <option value="Falta de respeto por parte de compañero">
+                Falta de respeto por parte de compañero
+              </option>
+              <option value="Otra situación">Otra situación</option>
+            </select>
+          </div>
+
+          <!-- FECHA -->
+          <div class="form-group">
+            <label class="form-label">Fecha del incidente *</label>
+
+            <input type="date"
+                   name="fecha_incidente"
+                   class="form-control"
+                   required>
+          </div>
+
+          <!-- LUGAR -->
+          <div class="form-group">
+            <label class="form-label">Lugar / Zona del incidente *</label>
+
+            <input type="text"
+                   name="lugar"
+                   class="form-control"
+                   required
+                   placeholder="Ej: Ruta Norte, unidad 024">
+          </div>
+
+          <!-- PERSONAS -->
+          <div class="form-group">
+            <label class="form-label">Persona(s) involucrada(s)</label>
+
+            <input type="text"
+                   name="personas_involucradas"
+                   class="form-control"
+                   placeholder="Nombre(s) o descripción">
+          </div>
+
+        </div>
+
+        <!-- DESCRIPCIÓN -->
+        <div class="form-group">
+          <label class="form-label">
+            Descripción detallada de lo ocurrido *
+          </label>
+
+          <textarea name="descripcion"
+                    class="form-control"
+                    style="min-height:140px;"
+                    required
+                    placeholder="Describe con detalle lo sucedido..."></textarea>
+        </div>
+
+        <!-- TESTIGOS -->
+        <div class="form-group">
+          <label class="form-label">¿Existen testigos?</label>
+
+          <select name="hay_testigos"
+                  class="form-control"
+                  required>
+
+            <option value="No hubo testigos">
+              No hubo testigos
+            </option>
+
+            <option value="Sí, con nombre">
+              Sí, con nombre
+            </option>
+
+            <option value="Sí, sin nombre">
+              Sí, sin nombre
+            </option>
+
+          </select>
+        </div>
+
+        <!-- EVIDENCIA -->
+        <div class="form-group">
+          <label class="form-label">
+            Evidencias (capturas, fotos, documentos)
+          </label>
+
+          <input type="file"
+                 name="evidencia"
+                 class="form-control">
+        </div>
+
+        <!-- CONFIDENCIAL -->
+        <div class="form-group">
+          <label class="check-wrap">
+
+            <input type="checkbox"
+                   name="es_confidencial"
+                   value="1"
+                   checked>
+
+            <span>
+              Entiendo que este reporte es confidencial y que el equipo de RRHH
+              se comunicará conmigo de forma privada.
+            </span>
+
+          </label>
+        </div>
+
+        <!-- BOTONES -->
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:10px;">
+
+          <button type="reset" class="btn btn-ghost">
+            Limpiar formulario
+          </button>
+
+          <button type="submit" class="btn btn-primary">
+            Enviar Reporte Confidencial
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="{{ url_for('static', filename='chatbot_widget.js') }}"></script>
+{% endblock %}

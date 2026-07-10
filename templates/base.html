@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Angel Divino · RRHH{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/style.css') }}">
+
+  <style>
+    /* ── Modal de perfil ─────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 10, 40, .55);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      transform: translateY(12px);
+      transition: transform .25s;
+      color: var(--text-main);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-overlay.open .modal-box {
+      transform: translateY(0);
+    }
+
+    /* header del modal */
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-head h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 0;
+      font-family: 'Sora', sans-serif;
+      color: var(--primary);
+    }
+
+    .modal-close {
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .2s;
+    }
+
+    .modal-close:hover {
+      background: var(--accent-soft);
+      color: var(--primary);
+    }
+
+    /* avatar */
+    .modal-avatar-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .modal-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+      font-family: 'Sora', sans-serif;
+    }
+
+    .modal-user-info strong {
+      display: block;
+      font-size: 1rem;
+      color: var(--text-main);
+    }
+
+    .modal-user-info small {
+      color: var(--text-sub);
+      font-size: .8rem;
+    }
+
+    .modal-user-info span {
+      display: block;
+      font-size: .78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* badge rol */
+    .rol-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: .72rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .rol-badge.admin {
+      background: var(--accent-soft);
+      color: var(--primary);
+    }
+
+    .rol-badge.worker {
+      background: rgba(34, 197, 94, .12);
+      color: #16a34a;
+    }
+
+    .rol-badge.applicant {
+      background: rgba(245, 158, 11, .12);
+      color: #d97706;
+    }
+
+    /* campos vista */
+    .modal-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .modal-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .modal-field label {
+      font-size: .72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .modal-field span {
+      font-size: .87rem;
+      color: var(--text-main);
+      background: var(--surface3);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    /* divider */
+    .modal-divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* sección facial */
+    .facial-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .facial-section h3 {
+      font-size: .88rem;
+      font-weight: 700;
+      margin: 0;
+      color: var(--text-main);
+      font-family: 'Sora', sans-serif;
+    }
+
+    .facial-status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      background: var(--surface3);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .facial-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .facial-dot.registered {
+      background: var(--success);
+      box-shadow: 0 0 6px rgba(34, 197, 94, .5);
+    }
+
+    .facial-dot.none {
+      background: var(--text-muted);
+    }
+
+    .facial-status-text {
+      font-size: .82rem;
+      color: var(--text-sub);
+    }
+
+    .facial-status-text strong {
+      color: var(--text-main);
+      display: block;
+    }
+
+    .btn-facial {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: #fff;
+      font-size: .88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      box-shadow: 0 4px 14px rgba(106, 42, 154, .3);
+    }
+
+    .btn-facial:hover {
+      opacity: .88;
+    }
+
+    .btn-facial:active {
+      transform: scale(.98);
+    }
+
+    /* cámara */
+    .facial-cam-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .facial-cam-wrap.visible {
+      display: flex;
+    }
+
+    .cam-ring-wrap {
+      position: relative;
+      width: 180px;
+      height: 180px;
+    }
+
+    .cam-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 3px solid var(--border);
+      z-index: 3;
+      pointer-events: none;
+      transition: border-color .3s;
+    }
+
+    .cam-ring.scanning {
+      border-color: var(--primary);
+      animation: ring-spin 2s linear infinite;
+    }
+
+    .cam-ring.capturing {
+      border-color: var(--warning);
+      animation: ring-spin .6s linear infinite;
+    }
+
+    .cam-ring.ok {
+      border-color: var(--success);
+      animation: none;
+    }
+
+    .cam-ring.err {
+      border-color: var(--danger);
+      animation: none;
+    }
+
+    @keyframes ring-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    #modal-video,
+    #modal-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    #modal-canvas {
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .cam-placeholder {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: var(--surface3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--text-muted);
+      font-size: .72rem;
+      z-index: 1;
+    }
+
+    .cam-placeholder.hidden {
+      display: none;
+    }
+
+    /* dots progreso */
+    .cam-dots {
+      display: flex;
+      gap: 7px;
+    }
+
+    .cam-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background .3s, transform .2s;
+    }
+
+    .cam-dot.filled {
+      background: var(--success);
+      transform: scale(1.2);
+    }
+
+    .cam-dot.active {
+      background: var(--warning);
+      animation: dot-pulse .7s ease-in-out infinite;
+    }
+
+    @keyframes dot-pulse {
+
+      0%,
+      100% {
+        transform: scale(1)
+      }
+
+      50% {
+        transform: scale(1.4)
+      }
+    }
+
+    .cam-status {
+      font-size: .78rem;
+      color: var(--text-muted);
+      text-align: center;
+      transition: color .3s;
+    }
+
+    .cam-status.scanning {
+      color: var(--primary);
+    }
+
+    .cam-status.capturing {
+      color: var(--warning);
+    }
+
+    .cam-status.ok {
+      color: var(--success);
+    }
+
+    .cam-status.err {
+      color: var(--danger);
+    }
+
+    .cam-btn-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .cam-btn {
+      flex: 1;
+      padding: 9px 0;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: .8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .2s;
+      font-family: inherit;
+    }
+
+    .cam-btn:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    .cam-btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .cam-btn-secondary {
+      background: var(--surface3);
+      color: var(--text-sub);
+      border: 1px solid var(--border);
+    }
+
+    .cam-btn-save {
+      background: var(--success);
+      color: #fff;
+      display: none;
+    }
+
+    /* toast */
+    .base-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 12px 18px;
+      border-radius: var(--radius-sm);
+      font-size: .84rem;
+      font-weight: 600;
+      color: #fff;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity .3s, transform .3s;
+      z-index: 2000;
+      pointer-events: none;
+      font-family: inherit;
+    }
+
+    .base-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .base-toast.ok {
+      background: var(--success);
+    }
+
+    .base-toast.err {
+      background: var(--danger);
+    }
+
+    /* botón editar */
+    .modal-edit-btn {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--primary);
+      padding: 5px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: .8rem;
+      font-weight: 700;
+      transition: background .2s;
+      font-family: inherit;
+    }
+
+    .modal-edit-btn:hover {
+      background: var(--accent);
+    }
+
+    /* inputs edición */
+    .modal-input {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      font-size: .87rem;
+      padding: 8px 12px;
+      width: 100%;
+      box-sizing: border-box;
+      transition: border-color .2s, box-shadow .2s;
+      font-family: inherit;
+    }
+
+    .modal-input:focus {
+      outline: none;
+      border-color: var(--secondary);
+      box-shadow: 0 0 0 3px rgba(0, 168, 158, .18);
+    }
+
+    .modal-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* botones acción formulario */
+    .modal-action-btn {
+      flex: 1;
+      padding: 10px 0;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: .87rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      text-align: center;
+      font-family: inherit;
+    }
+
+    .modal-action-btn:hover {
+      opacity: .88;
+    }
+
+    .modal-action-btn:active {
+      transform: scale(.98);
+    }
+
+    .modal-action-btn--primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(106, 42, 154, .3);
+    }
+
+    .modal-action-btn--secondary {
+      background: var(--surface3);
+      color: var(--text-sub);
+      border: 1.5px solid var(--border);
+      flex: 0 0 110px;
+    }
+
+    .modal-action-btn--secondary:hover {
+      background: var(--accent-soft);
+      color: var(--primary);
+      border-color: var(--accent);
+      opacity: 1;
+    }
+  </style>
+
+  {% block extra_head %}{% endblock %}
+</head>
+
+<body>
+
+  <input type="checkbox" id="sidebar-toggle" hidden>
+
+  <div class="shell">
+
+    <!-- ══ SIDEBAR ══ -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">AD</div>
+        <div class="brand-text">
+          <strong>Angel Divino</strong>
+          <small>RECURSOS HUMANOS</small>
+        </div>
+      </div>
+
+      {# ── Atajo de rol para simplificar las condiciones ── #}
+      {% set rol = session.get('rol', '') %}
+
+      <nav class="sidebar-nav">
+
+        {# ══ Panel Principal — visible para todos ══ #}
+        <div class="nav-group">
+          <a class="nav-label {% block nav_inicio %}{% endblock %}" href="{{ url_for('index') }}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+            <span>Panel Principal</span>
+          </a>
+        </div>
+
+        {# ══ Sección POSTULANTES — postulante y gerente_rrhh ══ #}
+        {% if rol in ('postulante', 'gerente_rrhh') %}
+        <div class="nav-group">
+          <div class="nav-group-label">Postulantes</div>
+          <div class="nav-item">
+            <a class="nav-label {% block nav_ofertas %}{% endblock %}" href="{{ url_for('ofertas') }}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="7" width="20" height="14" rx="2" />
+                <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
+                <line x1="12" y1="12" x2="12" y2="16" />
+                <line x1="10" y1="14" x2="14" y2="14" />
+              </svg>
+              <span>Ofertas Laborales</span>
+            </a>
+          </div>
+
+          {# ── Seguimiento: solo visible para el postulante, no para gerente_rrhh ── #}
+          {% if rol == 'postulante' %}
+          <div class="nav-item">
+            <a class="nav-label {% block nav_seguimiento %}{% endblock %}" href="{{ url_for('seguimiento') }}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+              </svg>
+              <span>Seguimiento</span>
+            </a>
+          </div>
+          {% endif %}
+
+        </div>
+        {% endif %}
+
+        {# ══ Sección TRABAJADORES — trabajador y gerente_rrhh ══ #}
+        {% if rol in ('trabajador', 'gerente_rrhh') %}
+        <div class="nav-group">
+          <div class="nav-group-label">Trabajadores</div>
+          <div class="nav-item">
+            <a class="nav-label {% block nav_directorio %}{% endblock %}" href="{{ url_for('listar_trabajadores') }}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <span>Directorio</span>
+            </a>
+          </div>
+          <div class="nav-item">
+            <a class="nav-label {% block nav_asistencia %}{% endblock %}" href="{{ url_for('asistencia') }}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <span>Mis Asistencias</span>
+            </a>
+          </div>
+          <div class="nav-item">
+            <a class="nav-label {% block nav_solicitudes %}{% endblock %}" href="{{ url_for('solicitudes') }}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="12" y1="18" x2="12" y2="12" />
+                <line x1="9" y1="15" x2="15" y2="15" />
+              </svg>
+              <span>Solicitudes</span>
+            </a>
+          </div>
+          <div class="nav-item">
+            <a class="nav-label {% block nav_pagos %}{% endblock %}" href="{{ url_for('pagos') }}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="1" y="4" width="22" height="16" rx="2" />
+                <line x1="1" y1="10" x2="23" y2="10" />
+              </svg>
+              <span>Pagos y Beneficios</span>
+            </a>
+          </div>
+          <div class="nav-item">
+            <a class="nav-label {% block nav_incidencias %}{% endblock %}" href="{{ url_for('incidencias') }}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <span>Reporte de Incidencias</span>
+            </a>
+          </div>
+        </div>
+        {% endif %}
+
+        {# ══ Sección ADMINISTRACIÓN — solo gerente_rrhh ══ #}
+        {% if rol == 'gerente_rrhh' %}
+        <div class="nav-group">
+          <div class="nav-group-label">Administración</div>
+          <div class="nav-item">
+            <a class="nav-label {% block nav_admin_asistencia %}{% endblock %}"
+              href="{{ url_for('admin_asistencia') }}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 11l3 3L22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+              <span>Registro de Asistencias</span>
+            </a>
+          </div>
+          <div class="nav-item">
+            <a class="nav-label {% block nav_postulaciones %}{% endblock %}"
+              href="{{ url_for('admin_postulaciones') }}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <polyline points="16 11 18 13 22 9" />
+              </svg>
+              <span>Postulaciones</span>
+            </a>
+          </div>
+          <div class="nav-item">
+            <a class="nav-label {% block nav_dashboard %}{% endblock %}" href="{{ url_for('admin_dashboard') }}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
+              </svg>
+              <span>Gestión de Peticiones</span>
+            </a>
+          </div>
+        </div>
+        {% endif %}
+
+      </nav>
+    </aside>
+
+    <!-- ══ HEADER ══ -->
+    <header class="header">
+      <label for="sidebar-toggle" class="header-toggle-label" title="Menú">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </label>
+
+      <div class="header-title">Angel <span>Divino</span> · RRHH</div>
+      <div class="header-spacer"></div>
+
+      <div class="header-search">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input type="text" placeholder="Buscar empleado, oferta...">
+      </div>
+
+      <div class="header-notif">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+        <span class="dot"></span>
+      </div>
+
+      <!-- ── Profile dropdown ── -->
+      <div class="profile-wrapper" id="profileWrapper">
+        <div class="header-badge" id="profileBtn" tabindex="0" role="button" aria-label="Perfil de usuario">
+          {{ session.get('avatar_iniciales', '?') }}
+        </div>
+        <div class="profile-dropdown" id="profileDropdown">
+
+          <div class="profile-dropdown-header">
+            <div class="profile-dropdown-avatar">{{ session.get('avatar_iniciales', '?') }}</div>
+            <div class="profile-dropdown-info">
+              <strong>{{ session.get('nombres', '') }} {{ session.get('apellidos', '') }}</strong>
+              <small>{{ session.get('rol', '') }}</small>
+            </div>
+          </div>
+
+          <div class="profile-dropdown-body">
+            <a href="#" class="profile-menu-item" onclick="abrirModalPerfil(); return false;">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+              </svg>
+              Mi Perfil
+            </a>
+
+            <a href="#" class="profile-menu-item">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33
+               1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33
+               l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4
+               h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06
+               A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51
+               1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9
+               a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+              Configuración
+            </a>
+
+            <div class="profile-menu-divider"></div>
+
+            <button class="profile-menu-item logout" onclick="cerrarSesion()">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              Cerrar Sesión
+            </button>
+          </div>
+
+        </div>
+      </div>
+      <!-- fin profile -->
+    </header>
+
+    <!-- ══ MAIN ══ -->
+    <main class="main">
+      {% block content %}{% endblock %}
+    </main>
+
+    <!-- ══ FOOTER ══ -->
+    <footer class="footer">
+      <span>© 2026 <strong>Transportes Angel Divino</strong> · Área de Recursos Humanos</span>
+      <span>Sistema RRHH v2.4.1 · <a href="#">Soporte</a> · <a href="#">Política de privacidad</a></span>
+    </footer>
+
+  </div><!-- end shell -->
+
+
+  <!-- ══════════════════════════════════════════════
+     MODAL CERRAR SESIÓN
+═══════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="modalLogout" onclick="cerrarModalLogoutSiOverlay(event)">
+    <div class="modal-box" style="max-width:360px; text-align:center;">
+      <div style="font-size:2.4rem; line-height:1;">🚪</div>
+      <div>
+        <h2 style="font-family:'Sora',sans-serif; font-size:1.1rem; font-weight:700; color:var(--primary); margin:0 0 6px;">
+          ¿Cerrar sesión?
+        </h2>
+        <p style="font-size:.85rem; color:var(--text-sub); margin:0;">
+          Tu sesión actual se cerrará y tendrás que iniciar sesión de nuevo para acceder al sistema.
+        </p>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:4px;">
+        <button class="modal-action-btn modal-action-btn--secondary" style="flex:1;" onclick="cerrarModalLogout()">
+          Cancelar
+        </button>
+        <button class="modal-action-btn modal-action-btn--primary"
+          style="flex:1; background:linear-gradient(135deg,#dc2626,#ef4444); box-shadow:0 4px 14px rgba(220,38,38,.3);"
+          onclick="confirmarLogout()">
+          🚪 Sí, cerrar sesión
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+     MODAL DE PERFIL
+═══════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="modalPerfil" onclick="cerrarModalSiOverlay(event)">
+    <div class="modal-box">
+
+      <!-- Cabecera -->
+      <div class="modal-head">
+        <h2>Mi Perfil</h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="modal-edit-btn" id="btn-edit-toggle" onclick="toggleEdicion()">
+            ✏️ Editar
+          </button>
+          <button class="modal-close" onclick="cerrarModal()">✕</button>
+        </div>
+      </div>
+
+      <!-- Avatar + nombre -->
+      <div class="modal-avatar-row">
+        <div class="modal-avatar" id="m-avatar">{{ session.get('avatar_iniciales', '?') }}</div>
+        <div class="modal-user-info">
+          <strong id="m-nombre">{{ session.get('nombres', '') }} {{ session.get('apellidos', '') }}</strong>
+          <small id="m-email">{{ session.get('email', '') }}</small>
+          <span id="m-rol-badge" class="rol-badge
+        {% if session.get('id_rol') == 1 %}admin
+        {% elif session.get('id_rol') == 2 %}worker
+        {% else %}applicant{% endif %}">
+            {{ session.get('rol', '') }}
+          </span>
+        </div>
+      </div>
+
+      <!-- ── VISTA (solo lectura) ── -->
+      <div id="vista-perfil">
+        <div class="modal-fields">
+          <div class="modal-field">
+            <label>Nombres</label>
+            <span id="v-nombres">{{ session.get('nombres', '—') }}</span>
+          </div>
+          <div class="modal-field">
+            <label>Apellidos</label>
+            <span id="v-apellidos">{{ session.get('apellidos', '—') }}</span>
+          </div>
+          <div class="modal-field">
+            <label>Correo electrónico</label>
+            <span id="v-email">{{ session.get('email', '—') }}</span>
+          </div>
+          <div class="modal-field">
+            <label>Teléfono</label>
+            <span id="v-telefono">{{ session.get('telefono', '—') }}</span>
+          </div>
+          <div class="modal-field">
+            <label>Rol</label>
+            <span>{{ session.get('rol', '—') }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── EDICIÓN ── -->
+      <div id="edicion-perfil" style="display:none;">
+        <form id="form-editar-perfil" onsubmit="guardarEdicion(event)">
+          <div class="modal-fields">
+            <div class="modal-field">
+              <label for="e-nombres">Nombres</label>
+              <input class="modal-input" type="text" id="e-nombres" name="nombres"
+                value="{{ session.get('nombres', '') }}" required>
+            </div>
+            <div class="modal-field">
+              <label for="e-apellidos">Apellidos</label>
+              <input class="modal-input" type="text" id="e-apellidos" name="apellidos"
+                value="{{ session.get('apellidos', '') }}" required>
+            </div>
+            <div class="modal-field">
+              <label for="e-email">Correo electrónico</label>
+              <input class="modal-input" type="email" id="e-email" name="email" value="{{ session.get('email', '') }}"
+                required>
+            </div>
+            <div class="modal-field">
+              <label for="e-telefono">Teléfono</label>
+              <input class="modal-input" type="tel" id="e-telefono" name="telefono"
+                value="{{ session.get('telefono', '') }}" placeholder="Ej: 987654321">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px;">
+            <button type="submit" class="modal-action-btn modal-action-btn--primary">
+              💾 Guardar cambios
+            </button>
+            <button type="button" class="modal-action-btn modal-action-btn--secondary" onclick="cancelarEdicion()">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-divider"></div>
+
+      <!-- ── Reconocimiento facial ── -->
+      <div class="facial-section" id="facial-section">
+        <h3>👁 Reconocimiento Facial</h3>
+
+        <div class="facial-status-row" id="facial-status-row">
+          <div class="facial-dot" id="facial-dot"></div>
+          <div class="facial-status-text">
+            <strong id="facial-status-title">Verificando…</strong>
+            <span id="facial-status-sub">Consultando estado en la base de datos</span>
+          </div>
+        </div>
+
+        <button class="btn-facial" id="btn-abrir-cam" onclick="toggleCamara()">
+          📷 Registrar / Actualizar rostro
+        </button>
+
+        <!-- Mini cámara embebida (igual que antes) -->
+        <div class="facial-cam-wrap" id="cam-wrap">
+          <div class="cam-ring-wrap">
+            <div class="cam-ring" id="cam-ring"></div>
+            <div class="cam-placeholder" id="cam-placeholder">
+              <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"
+                opacity=".3">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z
+                 M4.501 20.118a7.5 7.5 0 0114.998 0" />
+              </svg>
+            </div>
+            <video id="modal-video" autoplay muted playsinline></video>
+            <canvas id="modal-canvas"></canvas>
+          </div>
+          <div class="cam-dots">
+            <div class="cam-dot" id="cdot-0"></div>
+            <div class="cam-dot" id="cdot-1"></div>
+            <div class="cam-dot" id="cdot-2"></div>
+            <div class="cam-dot" id="cdot-3"></div>
+            <div class="cam-dot" id="cdot-4"></div>
+          </div>
+          <p class="cam-status" id="cam-status">Inicia la cámara para capturar</p>
+          <div class="cam-btn-row">
+            <button class="cam-btn cam-btn-primary" id="cam-btn-start" onclick="iniciarCamara()"
+              disabled>Iniciar</button>
+            <button class="cam-btn cam-btn-secondary" id="cam-btn-cancel" onclick="detenerCamara()"
+              disabled>Cancelar</button>
+            <button class="cam-btn cam-btn-save" id="cam-btn-save" onclick="guardarRostro()">✓ Guardar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast global -->
+  <div class="base-toast" id="base-toast"></div>
+
+  <!-- face-api.js -->
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
+  <script>
+    // ════════════════════════════════════════════════════════════
+    //  DROPDOWN DEL HEADER
+    // ════════════════════════════════════════════════════════════
+    const profileWrapper = document.getElementById('profileWrapper');
+    const profileBtn = document.getElementById('profileBtn');
+
+    profileBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      profileWrapper.classList.toggle('open');
+    });
+    document.addEventListener('click', e => {
+      if (!profileWrapper.contains(e.target)) profileWrapper.classList.remove('open');
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        profileWrapper.classList.remove('open');
+        cerrarModal();
+        cerrarModalLogout();
+      }
+    });
+
+    // ════════════════════════════════════════════════════════════
+    //  MODAL CERRAR SESIÓN
+    // ════════════════════════════════════════════════════════════
+    const modalLogout = document.getElementById('modalLogout');
+
+    function cerrarSesion() {
+      profileWrapper.classList.remove('open');
+      modalLogout.classList.add('open');
+    }
+
+    function cerrarModalLogout() {
+      modalLogout.classList.remove('open');
+    }
+
+    function cerrarModalLogoutSiOverlay(e) {
+      if (e.target === modalLogout) cerrarModalLogout();
+    }
+
+    function confirmarLogout() {
+      window.location.href = "{{ url_for('logout') }}";
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  MODAL DE PERFIL
+    // ════════════════════════════════════════════════════════════
+    const modalPerfil = document.getElementById('modalPerfil');
+
+    function abrirModalPerfil() {
+      profileWrapper.classList.remove('open');
+      modalPerfil.classList.add('open');
+      verificarEstadoFacial();
+    }
+
+    function abrirModalPerfil() {
+      profileWrapper.classList.remove('open');
+      // Siempre abrir en modo vista
+      cancelarEdicion();
+      modalPerfil.classList.add('open');
+      verificarEstadoFacial();
+    }
+
+    // ── Edición de perfil ──────────────────────────────────────
+    function toggleEdicion() {
+      const enEdicion = document.getElementById('edicion-perfil').style.display !== 'none';
+      if (enEdicion) cancelarEdicion(); else activarEdicion();
+    }
+
+    function activarEdicion() {
+      document.getElementById('vista-perfil').style.display = 'none';
+      document.getElementById('edicion-perfil').style.display = 'block';
+      document.getElementById('btn-edit-toggle').textContent = '← Cancelar';
+      document.getElementById('e-nombres').focus();
+    }
+
+    function cancelarEdicion() {
+      document.getElementById('vista-perfil').style.display = 'block';
+      document.getElementById('edicion-perfil').style.display = 'none';
+      document.getElementById('btn-edit-toggle').textContent = '✏️ Editar';
+    }
+
+    async function guardarEdicion(e) {
+      e.preventDefault();
+      const btn = e.target.querySelector('[type=submit]');
+      btn.disabled = true;
+      btn.textContent = 'Guardando…';
+
+      const body = {
+        nombres: document.getElementById('e-nombres').value.trim(),
+        apellidos: document.getElementById('e-apellidos').value.trim(),
+        email: document.getElementById('e-email').value.trim(),
+        telefono: document.getElementById('e-telefono').value.trim(),
+      };
+
+      try {
+        const resp = await fetch('/actualizar_perfil', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await resp.json();
+
+        if (data.ok) {
+          document.getElementById('v-nombres').textContent = body.nombres;
+          document.getElementById('v-apellidos').textContent = body.apellidos;
+          document.getElementById('v-email').textContent = body.email;
+          document.getElementById('v-telefono').textContent = body.telefono || '—';
+          document.getElementById('m-nombre').textContent = body.nombres + ' ' + body.apellidos;
+          document.getElementById('m-email').textContent = body.email;
+          cancelarEdicion();
+          showToast('Perfil actualizado correctamente ✅', 'ok');
+        } else {
+          throw new Error(data.msg || 'Error al guardar');
+        }
+      } catch (err) {
+        showToast('Error: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '💾 Guardar cambios';
+      }
+    }
+
+    function cerrarModal() {
+      modalPerfil.classList.remove('open');
+      detenerCamara();
+    }
+
+    function cerrarModalSiOverlay(e) {
+      if (e.target === modalPerfil) cerrarModal();
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  VERIFICAR ESTADO FACIAL (consulta al backend)
+    // ════════════════════════════════════════════════════════════
+    async function verificarEstadoFacial() {
+      try {
+        const r = await fetch('/estado_facial');
+        const data = await r.json();
+        const dot = document.getElementById('facial-dot');
+        const tit = document.getElementById('facial-status-title');
+        const sub = document.getElementById('facial-status-sub');
+
+        if (data.registrado) {
+          dot.className = 'facial-dot registered';
+          tit.textContent = 'Rostro registrado';
+          sub.textContent = 'Puedes iniciar sesión con reconocimiento facial';
+          document.getElementById('btn-abrir-cam').textContent = '🔄 Actualizar rostro';
+        } else {
+          dot.className = 'facial-dot none';
+          tit.textContent = 'Sin registro facial';
+          sub.textContent = 'Registra tu rostro para iniciar sesión sin contraseña';
+          document.getElementById('btn-abrir-cam').textContent = '📷 Registrar rostro';
+        }
+      } catch {
+        document.getElementById('facial-status-title').textContent = 'No se pudo verificar';
+      }
+    }
+
+    // ════════════════════════════════════════════════════════════
+    //  CÁMARA EMBEBIDA — RECONOCIMIENTO FACIAL
+    // ════════════════════════════════════════════════════════════
+    const MODELS_URL = '/static/models';
+    const TOTAL_CAPS = 5;
+    const INTERVALO_MS = 1400;
+    const MIN_CONF = 0.80;
+
+    let modelsReady = false;
+    let camStream = null;
+    let camTimer = null;
+    let descriptors = [];
+    let capturando = false;
+
+    const video = document.getElementById('modal-video');
+    const canvas = document.getElementById('modal-canvas');
+    const camRing = document.getElementById('cam-ring');
+    const camPholder = document.getElementById('cam-placeholder');
+    const camStatus = document.getElementById('cam-status');
+    const camBtnStart = document.getElementById('cam-btn-start');
+    const camBtnCancel = document.getElementById('cam-btn-cancel');
+    const camBtnSave = document.getElementById('cam-btn-save');
+
+    // Cargar modelos en background al cargar la página
+    (async () => {
+      try {
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODELS_URL),
+          faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODELS_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODELS_URL),
+        ]);
+        modelsReady = true;
+        camBtnStart.disabled = false;
+        setCamStatus('Modelos listos — pulsa Iniciar', '');
+      } catch (err) {
+        setCamStatus('Error cargando modelos de IA', 'err');
+        console.error('[face-api]', err);
+      }
+    })();
+
+    function toggleCamara() {
+      const wrap = document.getElementById('cam-wrap');
+      if (wrap.classList.contains('visible')) {
+        wrap.classList.remove('visible');
+        detenerCamara();
+      } else {
+        wrap.classList.add('visible');
+      }
+    }
+
+    async function iniciarCamara() {
+      if (!modelsReady) { setCamStatus('Modelos cargando…', 'scanning'); return; }
+      if (camStream) return;
+
+      // Reset estado
+      descriptors = [];
+      capturando = false;
+      for (let i = 0; i < TOTAL_CAPS; i++) setDot(i, '');
+      camBtnSave.style.display = 'none';
+
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+        video.srcObject = camStream;
+        await new Promise(r => video.addEventListener('loadedmetadata', r, { once: true }));
+
+        camPholder.classList.add('hidden');
+        camBtnStart.disabled = true;
+        camBtnCancel.disabled = false;
+        camRing.className = 'cam-ring scanning';
+
+        faceapi.matchDimensions(canvas, video, true);
+        setCamStatus('Mira al frente…', 'scanning');
+
+        setDot(0, 'active');
+        camTimer = setInterval(capturar, INTERVALO_MS);
+
+      } catch (err) {
+        setCamStatus('Sin acceso a la cámara', 'err');
+        camRing.className = 'cam-ring err';
+      }
+    }
+
+    function detenerCamara() {
+      clearInterval(camTimer); camTimer = null;
+      if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+      video.srcObject = null;
+      camPholder.classList.remove('hidden');
+      camRing.className = 'cam-ring';
+      camBtnStart.disabled = !modelsReady;
+      camBtnCancel.disabled = true;
+      camBtnSave.style.display = 'none';
+      capturando = false;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    async function capturar() {
+      if (capturando || descriptors.length >= TOTAL_CAPS) return;
+      capturando = true;
+
+      const result = await faceapi
+        .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: MIN_CONF }))
+        .withFaceLandmarks(true)
+        .withFaceDescriptor();
+
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!result) {
+        setCamStatus('No detecto rostro — acércate', 'scanning');
+        capturando = false;
+        return;
+      }
+
+      const dims = { width: canvas.width, height: canvas.height };
+      const resized = faceapi.resizeResults(result, dims);
+      faceapi.draw.drawDetections(canvas, resized);
+      faceapi.draw.drawFaceLandmarks(canvas, resized);
+
+      descriptors.push(Array.from(result.descriptor));
+      const idx = descriptors.length - 1;
+
+      setDot(idx, 'filled');
+      if (idx + 1 < TOTAL_CAPS) setDot(idx + 1, 'active');
+
+      camRing.className = 'cam-ring capturing';
+
+      if (descriptors.length < TOTAL_CAPS) {
+        const rest = TOTAL_CAPS - descriptors.length;
+        setCamStatus(
+          `Captura ${descriptors.length}/${TOTAL_CAPS} ✓ — ${rest === 1 ? 'última, no te muevas' : 'mueve la cabeza'}`,
+          'capturing'
+        );
+      } else {
+        clearInterval(camTimer); camTimer = null;
+        camRing.className = 'cam-ring ok';
+        setCamStatus('¡Listo! Guarda tu rostro', 'ok');
+        camBtnSave.style.display = 'block';
+      }
+
+      capturando = false;
+    }
+
+    async function guardarRostro() {
+      if (descriptors.length < TOTAL_CAPS) return;
+
+      camBtnSave.disabled = true;
+      camBtnSave.textContent = 'Guardando…';
+
+      // Promediar los 5 descriptores
+      const promedio = new Array(128).fill(0).map((_, i) =>
+        descriptors.reduce((s, d) => s + d[i], 0) / descriptors.length
+      );
+
+      try {
+        const resp = await fetch('/facial-registrar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ descriptor: promedio }),
+        });
+        const data = await resp.json();
+
+        if (data.ok) {
+          detenerCamara();
+          document.getElementById('cam-wrap').classList.remove('visible');
+          showToast('Rostro registrado correctamente 🎉', 'ok');
+          verificarEstadoFacial();   // actualiza el badge del estado
+        } else {
+          throw new Error(data.msg || 'Error desconocido');
+        }
+      } catch (err) {
+        setCamStatus('Error: ' + err.message, 'err');
+        showToast('No se pudo guardar el rostro', 'err');
+        camBtnSave.disabled = false;
+        camBtnSave.textContent = '✓ Guardar';
+      }
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────
+    function setCamStatus(text, cls) {
+      camStatus.textContent = text;
+      camStatus.className = 'cam-status' + (cls ? ' ' + cls : '');
+    }
+
+    function setDot(idx, state) {
+      const d = document.getElementById('cdot-' + idx);
+      if (d) d.className = 'cam-dot' + (state ? ' ' + state : '');
+    }
+
+    function showToast(msg, type) {
+      const t = document.getElementById('base-toast');
+      t.textContent = msg;
+      t.className = `base-toast ${type} show`;
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    window.addEventListener('beforeunload', detenerCamara);
+  </script>
+  <!-- ══ Variables de sesión para el chatbot ══ -->
+  <script>
+    window.AD_CHATBOT_USER = {
+      rol:     "{{ session.get('rol', '') }}",
+      id_rol:   {{ session.get('id_rol', 0) }},
+      nombres: "{{ session.get('nombres', '') }}"
+    };
+  </script>
+  {% block extra_scripts %}{% endblock %}
+
+</body>
+
+</html>

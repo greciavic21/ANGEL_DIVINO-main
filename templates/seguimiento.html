@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Seguimiento · Angel Divino · RRHH{% endblock %}
+
+{% block nav_seguimiento %}active{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/chatbot_widget.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Seguimiento de Postulación</h1>
+    <p>Estado actual de tu proceso de selección</p>
+  </div>
+</div>
+
+{% if not postulaciones %}
+  <div class="alert alert-info">
+    Aún no tienes postulaciones registradas. Ve a la sección
+    <a href="{{ url_for('ofertas') }}">Ofertas Laborales</a> para postular a una vacante.
+  </div>
+{% else %}
+
+<div class="grid-2">
+
+  {% for p in postulaciones %}
+  <div class="card">
+    <div class="card-header">
+      <h3>📋 {{ p.titulo }}</h3>
+      {% if p.estado == 'Aprobado' %}
+        <span class="badge badge-active" style="background:#1f9d55; color:#fff;">Aprobado</span>
+      {% elif p.estado == 'Rechazado' %}
+        <span class="badge badge-active" style="background:#c0392b; color:#fff;">No seleccionado</span>
+      {% else %}
+        <span class="badge badge-active" style="color:#fff;">En proceso</span>
+      {% endif %}
+    </div>
+    <div class="card-body">
+      <div style="background:var(--surface3); border-radius:var(--radius-sm); padding:14px; margin-bottom:20px;">
+        <div style="font-size:.8rem; color:var(--text-muted); margin-bottom:4px;">Postulación #{{ '%05d'|format(p.id_postulacion) }}</div>
+        <div style="font-family:'Sora',sans-serif; font-weight:700; font-size:1rem;">{{ p.titulo }}</div>
+        <div style="font-size:.82rem; color:var(--text-sub); margin-top:4px;">
+          📍 {{ p.ruta }} · Enviado el {{ p.postulado_en.strftime('%d de %B, %Y') }}
+        </div>
+      </div>
+
+      <div class="timeline">
+
+        <!-- Paso 1: siempre completado, la postulación existe -->
+        <div class="timeline-item">
+          <div class="timeline-dot done">✓</div>
+          <div class="timeline-content">
+            <div class="timeline-title">Postulación recibida</div>
+            <div class="timeline-sub">Tu CV fue enviado correctamente al equipo de RRHH</div>
+            <div class="timeline-date">{{ p.postulado_en.strftime('%d %b %Y · %I:%M %p') }}</div>
+          </div>
+        </div>
+
+        <!-- Paso 2: en revisión -->
+        <div class="timeline-item">
+          {% if p.estado == 'Pendiente' %}
+            <div class="timeline-dot active">●</div>
+          {% else %}
+            <div class="timeline-dot done">✓</div>
+          {% endif %}
+          <div class="timeline-content">
+            <div class="timeline-title">
+              Revisión de CV
+              {% if p.estado == 'Pendiente' %} — PENDIENTE{% endif %}
+            </div>
+            <div class="timeline-sub">
+              {% if p.estado == 'Pendiente' %}
+                Tu perfil está en cola para ser revisado por RRHH
+              {% else %}
+                Tu perfil fue revisado por el equipo de RRHH
+              {% endif %}
+            </div>
+            <div class="timeline-date">
+              {% if p.estado == 'Pendiente' %}Por definir{% else %}{{ p.actualizado_en.strftime('%d %b %Y · %I:%M %p') }}{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Paso 3: decisión final -->
+        <div class="timeline-item">
+          {% if p.estado in ['Aprobado', 'Rechazado'] %}
+            <div class="timeline-dot {{ 'done' if p.estado == 'Aprobado' else 'active' }}">
+              {{ '✓' if p.estado == 'Aprobado' else '✕' }}
+            </div>
+          {% else %}
+            <div class="timeline-dot wait">○</div>
+          {% endif %}
+          <div class="timeline-content">
+            <div class="timeline-title">
+              Decisión final
+              {% if p.estado == 'Aprobado' %} — APROBADO ✅
+              {% elif p.estado == 'Rechazado' %} — NO SELECCIONADO
+              {% endif %}
+            </div>
+            <div class="timeline-sub">
+              {% if p.estado == 'Aprobado' %}
+                ¡Felicidades! Pronto recibirás más detalles por correo
+              {% elif p.estado == 'Rechazado' %}
+                En esta ocasión no continuarás en el proceso
+              {% else %}
+                Comunicación del resultado final
+              {% endif %}
+            </div>
+            <div class="timeline-date">
+              {% if p.estado in ['Aprobado', 'Rechazado'] %}
+                {{ p.actualizado_en.strftime('%d %b %Y · %I:%M %p') }}
+              {% else %}
+                Por definir
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {% if p.notas_rrhh %}
+      <div class="alert alert-info" style="margin-top:16px;">
+        💬 <strong>Comentario de RRHH:</strong> {{ p.notas_rrhh }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="card">
+    <div class="card-header">
+      <h3>ℹ️ Información de Contacto</h3>
+    </div>
+    <div class="card-body">
+      <div class="alert alert-info">Si tienes dudas sobre tu proceso, contáctanos directamente.</div>
+      <div style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
+        <div style="display:flex; align-items:center; gap:10px; font-size:.85rem;">
+          <span style="color:var(--secondary);">📧</span>
+          <span>rrhh@angeldivino.pe</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; font-size:.85rem;">
+          <span style="color:var(--secondary);">📞</span>
+          <span>(074) 200-300</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; font-size:.85rem;">
+          <span style="color:var(--secondary);">🏢</span>
+          <span>Av. Sáenz Peña 800, Chiclayo</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='chatbot_widget.js') }}"></script>
+{% endblock %}

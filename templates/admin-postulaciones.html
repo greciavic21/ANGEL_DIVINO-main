@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Angel Divino - Postulaciones{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/chatbot_widget.css') }}">
+{% endblock %}
+
+{% block nav_postulaciones %}active{% endblock %}
+
+{% block content %}
+
+  <div class="page-header">
+    <div>
+      <h1>Postulaciones Recibidas</h1>
+      <p>Revisa, aprueba o rechaza las postulaciones de candidatos</p>
+    </div>
+  </div>
+
+  <div
+    style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+    <div id="filtros-post" class="filter-tabs" style="margin:0;">
+      <button class="filter-tab active" onclick="filterBy('todos',this)">Todos</button>
+      <button class="filter-tab" onclick="filterBy('pendiente',this)">⏳ Pendientes</button>
+      <button class="filter-tab" onclick="filterBy('en revision',this)">🔍 En revisión</button>
+      <button class="filter-tab" onclick="filterBy('aprobado',this)">✅ Aprobados</button>
+      <button class="filter-tab" onclick="filterBy('rechazado',this)">✗ Rechazados</button>
+    </div>
+    <span id="contador-post" style="font-size:.82rem;color:var(--text-sub);white-space:nowrap;"></span>
+  </div>
+
+  <!-- Lista de postulaciones -->
+  <div id="lista-postulaciones"></div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  let postulaciones = [];
+  let currentFilter = 'todos';
+
+  async function cargarPostulaciones() {
+    const res = await fetch('/listar_postulaciones');
+    postulaciones = await res.json();
+    renderList(currentFilter);
+  }
+
+  async function changeStatus(idx, nuevoEstado) {
+    const p = postulaciones[idx];
+    const estadoMapeado = {
+      'en revision': 'En revisión',
+      'aprobado': 'Aprobado',
+      'rechazado': 'Rechazado',
+    }[nuevoEstado] || nuevoEstado;
+
+    const res = await fetch(`/estado_postulacion/${p.id_postulacion}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ estado: estadoMapeado })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      postulaciones[idx].estado = estadoMapeado;
+      renderList(currentFilter);
+    }
+  }
+
+  async function verCV(idx) {
+    const p = postulaciones[idx];
+    if (p.estado === 'Pendiente') {
+      await changeStatus(idx, 'en revision');
+    }
+    if (p.cv_url) {
+      window.open(`/uploads/cvs/${p.cv_url.split('/').pop()}`, '_blank');
+    }
+  }
+
+  function getInitials(p) {
+    return (p.nombres + ' ' + p.apellidos).split(' ').slice(0, 2).map(x => x[0]).join('').toUpperCase();
+  }
+
+  function filterBy(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderList(filter);
+  }
+
+  function renderList(filter) {
+    const container = document.getElementById('lista-postulaciones');
+    const filtered = postulaciones.filter(p =>
+      filter === 'todos' || p.estado.toLowerCase().startsWith(filter === 'en revision' ? 'en r' : filter)
+    );
+
+    if (!filtered.length) {
+      container.innerHTML = '<div class="card"><div class="card-body" style="text-align:center;padding:40px;color:var(--text-muted);">No hay postulaciones en esta categoría.</div></div>';
+      return;
+    }
+
+    container.innerHTML = filtered.map(p => {
+      const realIdx = postulaciones.indexOf(p);
+      const estadoLower = p.estado.toLowerCase();
+      const estadoClass = `estado-${estadoLower.replace(' ', '-')}`;
+      const estadoLabel = {
+        'Pendiente': '⏳ Pendiente',
+        'En revisión': '🔍 En revisión',
+        'Aprobado': '✅ Aprobado',
+        'Rechazado': '✗ Rechazado',
+      }[p.estado] || p.estado;
+
+      const cvBtn = p.cv_url
+        ? `<button class="btn-cv" onclick="verCV(${realIdx})">📄 Ver CV</button>`
+        : `<span class="btn-cv" style="opacity:.5;cursor:default;">Sin CV</span>`;
+
+      let actionsBtns = '';
+      if (p.estado === 'Pendiente' || p.estado === 'En revisión') {
+        actionsBtns = `
+      <button class="btn-aprobar"  onclick="changeStatus(${realIdx},'aprobado')">✓ Aprobar</button>
+      <button class="btn-rechazar" onclick="changeStatus(${realIdx},'rechazado')">✗ Rechazar</button>`;
+      }
+
+      return `
+    <div class="postulacion-card" data-idx="${realIdx}">
+      <div class="postulacion-avatar">${getInitials(p)}</div>
+      <div class="postulacion-info">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div class="postulacion-nombre">${p.nombres} ${p.apellidos}</div>
+          <span class="estado-badge ${estadoClass}">${estadoLabel}</span>
+        </div>
+        <div class="postulacion-puesto">💼 ${p.puesto}</div>
+        <div class="postulacion-meta">
+          <span>🪪 ${p.dni}</span>
+          <span>📧 ${p.email}</span>
+          <span>📱 ${p.telefono || '—'}</span>
+          <span>📅 ${p.postulado_en}</span>
+        </div>
+        <div class="postulacion-mensaje">${p.mensaje || '—'}</div>
+      </div>
+      <div class="postulacion-actions">
+        ${cvBtn}
+        ${actionsBtns}
+      </div>
+    </div>`;
+    }).join('');
+    document.getElementById('contador-post').textContent = `${filtered.length} postulación${filtered.length !== 1 ? 'es' : ''}`;
+  }
+
+  cargarPostulaciones();
+</script>
+<script src="{{ url_for('static', filename='chatbot_widget.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Angel Divino - Mis Pagos y Beneficios{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/chatbot_widget.css') }}">
+{% endblock %}
+
+{% block nav_pagos %}active{% endblock %}
+
+{% block content %}
+
+  <div class="page-header">
+    <div>
+      <h1>Mis Pagos y Beneficios</h1>
+      <p>Historial de boletas y beneficios laborales</p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-secondary btn-sm">📄 Descargar Boleta</button>
+    </div>
+  </div>
+
+  <div class="pay-summary">
+    <div class="pay-item">
+      <div class="label">Sueldo base</div>
+      <div class="value">S/ 1,800</div>
+    </div>
+    <div class="pay-item">
+      <div class="label">Horas extra (Abr)</div>
+      <div class="value">S/ 245</div>
+    </div>
+    <div class="pay-item">
+      <div class="label">Descuentos</div>
+      <div class="value" style="color:var(--danger)">- S/ 180</div>
+    </div>
+    <div class="pay-item" style="background:var(--accent-soft); border:1.5px solid var(--accent)">
+      <div class="label" style="color:var(--primary)">Neto a cobrar</div>
+      <div class="value">S/ 1,865</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <h3>Historial de Pagos</h3>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mes</th>
+              <th>Bruto</th>
+              <th>Descuentos</th>
+              <th>Neto</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Mayo 2026</td>
+              <td>S/ 2,045</td>
+              <td>S/ 180</td>
+              <td>S/ 1,865</td>
+              <td><span class="badge badge-pending">Pendiente</span></td>
+            </tr>
+            <tr>
+              <td>Abril 2026</td>
+              <td>S/ 2,100</td>
+              <td>S/ 185</td>
+              <td>S/ 1,915</td>
+              <td><span class="badge badge-active">Pagado</span></td>
+            </tr>
+            <tr>
+              <td>Marzo 2026</td>
+              <td>S/ 1,950</td>
+              <td>S/ 175</td>
+              <td>S/ 1,775</td>
+              <td><span class="badge badge-active">Pagado</span></td>
+            </tr>
+            <tr>
+              <td>Febrero 2026</td>
+              <td>S/ 2,000</td>
+              <td>S/ 180</td>
+              <td>S/ 1,820</td>
+              <td><span class="badge badge-active">Pagado</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3> Beneficios Laborales</h3>
+      </div>
+      <div class="card-body">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div
+            style="display:flex; align-items:center; justify-content:space-between; padding:12px; background:var(--surface3); border-radius:var(--radius-sm);">
+            <span style="font-size:.88rem; font-weight:600;">Seguro de Salud (SIS)</span>
+            <span class="badge badge-active">Activo</span>
+          </div>
+          <div
+            style="display:flex; align-items:center; justify-content:space-between; padding:12px; background:var(--surface3); border-radius:var(--radius-sm);">
+            <span style="font-size:.88rem; font-weight:600;">AFP / ONP</span>
+            <span class="badge badge-info">ONP · 13%</span>
+          </div>
+          <div
+            style="display:flex; align-items:center; justify-content:space-between; padding:12px; background:var(--surface3); border-radius:var(--radius-sm);">
+            <span style="font-size:.88rem; font-weight:600;">CTS (Dic 2025)</span>
+            <span style="font-size:.88rem; font-weight:700; color:var(--primary)">S/ 1,500</span>
+          </div>
+          <div
+            style="display:flex; align-items:center; justify-content:space-between; padding:12px; background:var(--surface3); border-radius:var(--radius-sm);">
+            <span style="font-size:.88rem; font-weight:600;">Vacaciones acumuladas</span>
+            <span style="font-size:.88rem; font-weight:700; color:var(--secondary)">12 días</span>
+          </div>
+          <div
+            style="display:flex; align-items:center; justify-content:space-between; padding:12px; background:var(--surface3); border-radius:var(--radius-sm);">
+            <span style="font-size:.88rem; font-weight:600;">Gratificación (Jul 2026)</span>
+            <span class="badge badge-pending">Próximo</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="{{ url_for('static', filename='chatbot_widget.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Angel Divino - Panel de Postulante</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/chatbot_widget.css') }}">
+
+</head>
+
+<body>
+  {% extends "base.html" %}
+  {% block title %}Angel Divino - Panel Principal{% endblock %}
+  {% block nav_inicio %}active{% endblock %}
+  {% block content %}
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <div class="view view-inicio">
+      <div class="page-header">
+        <div>
+          <h1>Panel Principal</h1>
+          <p>Bienvenida, María — Miércoles 13 de Mayo, 2026</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-ghost btn-sm">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Exportar
+          </button>
+          <button class="btn btn-primary btn-sm">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="16" />
+              <line x1="8" y1="12" x2="16" y2="12" />
+            </svg>
+            Nuevo Registro
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon purple">👥</div>
+          <div class="stat-info">
+            <div class="stat-value">{{ stats.total_trabajadores }}</div>
+            <div class="stat-label">Total Empleados</div>
+            <div class="stat-delta up">↑ Activos</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon teal">✅</div>
+          <div class="stat-info">
+            <div class="stat-value">{{ stats.pct_hoy }}%</div>
+            <div class="stat-label">Asistencia Hoy</div>
+            {% if stats.total_trabajadores == 0 %}
+            <div class="stat-delta">Sin registros hoy</div>
+            {% elif stats.delta > 0 %}
+            <div class="stat-delta up">↑ {{ stats.delta }}% vs ayer</div>
+            {% elif stats.delta < 0 %} <div class="stat-delta down">↓ {{ stats.delta|abs }}% vs ayer
+          </div>
+          {% else %}
+          <div class="stat-delta">= igual que ayer</div>
+          {% endif %}
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon amber">📋</div>
+        <div class="stat-info">
+          <div class="stat-value">17</div>
+          <div class="stat-label">Solicitudes Pendientes</div>
+          <div class="stat-delta down">↓ 3 urgentes</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">🚌</div>
+        <div class="stat-info">
+          <div class="stat-value">34</div>
+          <div class="stat-label">Rutas Activas</div>
+          <div class="stat-delta up">↑ Operativo</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple">📝</div>
+        <div class="stat-info">
+          <div class="stat-value">8</div>
+          <div class="stat-label">Postulantes Activos</div>
+          <div class="stat-delta up">↑ 4 nuevos</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main grid -->
+    <div class="grid-2">
+
+      <!-- Actividad reciente -->
+      <div class="card">
+        <div class="card-header">
+          <h3>⚡ Actividad Reciente</h3>
+          <span class="badge badge-active">En vivo</span>
+        </div>
+        <div class="card-body">
+          <div class="timeline">
+            <div class="timeline-item">
+              <div class="timeline-dot done">✓</div>
+              <div class="timeline-content">
+                <div class="timeline-title">Solicitud de vacaciones aprobada</div>
+                <div class="timeline-sub">Carlos Mendoza · Ruta Norte</div>
+                <div class="timeline-date">Hoy 9:42 AM</div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot active">●</div>
+              <div class="timeline-content">
+                <div class="timeline-title">Nueva postulación recibida</div>
+                <div class="timeline-sub">Ana Torres · Conductora de Bus</div>
+                <div class="timeline-date">Hoy 8:15 AM</div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot done">✓</div>
+              <div class="timeline-content">
+                <div class="timeline-title">Asistencias registradas</div>
+                <div class="timeline-sub">Turno mañana · 231/248 empleados</div>
+                <div class="timeline-date">Hoy 6:00 AM</div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot wait">○</div>
+              <div class="timeline-content">
+                <div class="timeline-title">Incidencia reportada — En revisión</div>
+                <div class="timeline-sub">Ref. #INC-045 · Confidencial</div>
+                <div class="timeline-date">Ayer 6:45 PM</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Distribución por zonas -->
+      <div class="card">
+        <div class="card-header">
+          <h3>🗺️ Personal por Zona</h3>
+          <button class="btn btn-ghost btn-sm">Ver todo</button>
+        </div>
+        <div class="card-body">
+          <div style="display:flex; flex-direction:column; gap:16px;">
+            <div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <span style="font-size:.85rem; font-weight:600; color:var(--text-main)">Ruta Norte</span>
+                <span style="font-size:.8rem; color:var(--text-sub)">87 empleados</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill purple" style="width:70%"></div>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <span style="font-size:.85rem; font-weight:600; color:var(--text-main)">Ruta Sur</span>
+                <span style="font-size:.8rem; color:var(--text-sub)">65 empleados</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill teal" style="width:52%"></div>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <span style="font-size:.85rem; font-weight:600; color:var(--text-main)">Ruta Centro</span>
+                <span style="font-size:.8rem; color:var(--text-sub)">56 empleados</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill green" style="width:45%"></div>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <span style="font-size:.85rem; font-weight:600; color:var(--text-main)">Administración</span>
+                <span style="font-size:.8rem; color:var(--text-sub)">40 empleados</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill purple" style="width:32%"></div>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                <span style="font-size:.85rem; font-weight:600; color:var(--text-main)">Mecánica y Taller</span>
+                <span style="font-size:.8rem; color:var(--text-sub)">28 empleados</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill teal" style="width:22%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alertas del día -->
+      <div class="card">
+        <div class="card-header">
+          <h3>🔔 Alertas del Día</h3>
+          <span class="badge badge-pending">3 pendientes</span>
+        </div>
+        <div class="card-body">
+          <div class="alert alert-warning">⚠️ 16 empleados con asistencia tardía hoy en turno mañana.</div>
+          <div class="alert alert-info">ℹ️ 4 contratos vencen el 20 de mayo. Revisar renovaciones.</div>
+          <div class="alert alert-success">✅ Planilla de Abril procesada correctamente el 30/04/2026.</div>
+        </div>
+      </div>
+
+      <!-- Solicitudes rápidas -->
+      <div class="card">
+        <div class="card-header">
+          <h3>📊 Estado de Solicitudes</h3>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tipo</th>
+                  <th>Empleado</th>
+                  <th>Fecha</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Vacaciones</td>
+                  <td>Luis García</td>
+                  <td>13/05</td>
+                  <td><span class="badge badge-pending">Pendiente</span></td>
+                </tr>
+                <tr>
+                  <td>Permiso</td>
+                  <td>Rosa Huamán</td>
+                  <td>13/05</td>
+                  <td><span class="badge badge-active">Aprobado</span></td>
+                </tr>
+                <tr>
+                  <td>Cambio turno</td>
+                  <td>Pedro Soto</td>
+                  <td>12/05</td>
+                  <td><span class="badge badge-info">En revisión</span></td>
+                </tr>
+                <tr>
+                  <td>Día extra</td>
+                  <td>Carmen Díaz</td>
+                  <td>11/05</td>
+                  <td><span class="badge badge-active">Aprobado</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    </div>
+
+  </main>
+
+  {% endblock %}
+
+  </div><!-- end shell -->
+
+
+  <script>
+    // ── Profile dropdown toggle ──
+    const profileWrapper = document.getElementById('profileWrapper');
+    const profileBtn = document.getElementById('profileBtn');
+
+    profileBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      profileWrapper.classList.toggle('open');
+    });
+    document.addEventListener('click', (e) => {
+      if (!profileWrapper.contains(e.target)) {
+        profileWrapper.classList.remove('open');
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') profileWrapper.classList.remove('open');
+    });
+
+    // ── Cerrar sesión ──
+    function cerrarSesion() {
+      if (confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+        alert('Sesión cerrada correctamente.');
+        // window.location.href = '/login';
+      }
+    }
+  </script>
+  <script>
+    window.AD_CHATBOT_USER = {
+      rol:     "{{ session.get('rol', '') }}",
+      id_rol:  {{ session.get('id_rol', 0) }},
+      nombres: "{{ session.get('nombres', '') }}"
+    };
+  </script>
+  <script src="{{ url_for('static', filename='chatbot_widget.js') }}"></script>
+</body>
+
+</html>

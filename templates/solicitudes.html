@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Angel Divino - Mis Solicitudes{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/chatbot_widget.css') }}">
+{% endblock %}
+
+{% block nav_solicitudes %}active{% endblock %}
+
+{% block content %}
+
+  <div class="page-header">
+    <div>
+      <h1>Mis Solicitudes</h1>
+      <p>Gestiona tus permisos, vacaciones y cambios de turno</p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary btn-sm">+ Nueva Solicitud</button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <h3>📝 Nueva Solicitud</h3>
+      </div>
+
+      <div class="card-body">
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              {% if category == 'success' %}
+                <div style="padding:12px; margin-bottom:15px; border-radius:8px; font-weight:600; background:#dcfce7; color:#166534; border:1px solid #86efac;">
+                  {{ message }}
+                </div>
+              {% else %}
+                <div style="padding:12px; margin-bottom:15px; border-radius:8px; font-weight:600; background:#fee2e2; color:#991b1b; border:1px solid #fca5a5;">
+                  {{ message }}
+                </div>
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form action="{{ url_for('guardar_solicitud') }}" method="POST">
+
+          <div class="form-group">
+            <label class="form-label">Tipo de solicitud *</label>
+            <select class="form-control" name="tipo" required>
+              <option value="">— Seleccionar tipo —</option>
+              <option value="Vacaciones">Vacaciones</option>
+              <option value="Días extra">Días extra trabajados</option>
+              <option value="Permiso">Permiso por salud</option>
+              <option value="Permiso">Permiso personal</option>
+              <option value="Cambio de turno">Cambio de turno</option>
+              <option value="Otro">Licencia sin goce</option>
+            </select>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Fecha de inicio *</label>
+              <input type="date" class="form-control" name="fecha_inicio" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Fecha de fin *</label>
+              <input type="date" class="form-control" name="fecha_fin" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Motivo / Descripción *</label>
+            <textarea
+              class="form-control"
+              name="descripcion"
+              required
+              placeholder="Explica brevemente el motivo de tu solicitud..."
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Documento de respaldo (opcional)</label>
+            <div class="file-upload">
+              <p>📎 Adjuntar documento</p>
+              <small>PDF, JPG, PNG — máx. 3MB</small>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <button type="reset" class="btn btn-ghost">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Enviar Solicitud</button>
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>📊 Mis Solicitudes Recientes</h3>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Periodo</th>
+              <th>Estado</th>
+              <th>Resp.</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if solicitudes_recientes %}
+              {% for solicitud in solicitudes_recientes %}
+                <tr>
+                  <td>{{ solicitud.tipo }}</td>
+                  <td>{{ solicitud.periodo }}</td>
+                  <td>
+                    {% if solicitud.estado == 'Pendiente' %}
+                      <span class="badge badge-pending">Pendiente</span>
+                    {% elif solicitud.estado == 'Aprobado' %}
+                      <span class="badge badge-active">Aprobado</span>
+                    {% elif solicitud.estado == 'Denegado' %}
+                      <span class="badge badge-inactive">Denegado</span>
+                    {% else %}
+                      <span class="badge badge-pending">{{ solicitud.estado }}</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ solicitud.responsable }}</td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="4" style="text-align:center; padding:20px;">
+                  Aún no tienes solicitudes registradas.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="{{ url_for('static', filename='chatbot_widget.js') }}"></script>
+{% endblock %}

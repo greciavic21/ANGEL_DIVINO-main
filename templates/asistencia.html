@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Angel Divino - Mis Asistencias{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/chatbot_widget.css') }}">
+{% endblock %}
+
+{% block nav_asistencia %}active{% endblock %}
+
+{% block content %}
+
+  {% set MESES = ['','Enero','Febrero','Marzo','Abril','Mayo','Junio',
+                  'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'] %}
+  {% set mes_ant  = mes - 1 if mes > 1 else 12 %}
+  {% set anio_ant = anio if mes > 1 else anio - 1 %}
+  {% set mes_sig  = mes + 1 if mes < 12 else 1 %}
+  {% set anio_sig = anio if mes < 12 else anio + 1 %}
+  {% set puede_avanzar = not (anio_sig > hoy.year or (anio_sig == hoy.year and mes_sig > hoy.month)) %}
+
+  <div class="page-header">
+    <div>
+      <h1>Mis Asistencias</h1>
+      <p>{{ MESES[mes] }} {{ anio }}
+        {% if trabajador %} — {{ trabajador.nombre_completo }} · {{ trabajador.zona }}{% endif %}
+      </p>
+    </div>
+    <div class="actions">
+      <a href="{{ url_for('asistencia', anio=anio_ant, mes=mes_ant) }}" class="btn btn-ghost btn-sm">◀ {{ MESES[mes_ant] }}</a>
+      {% if puede_avanzar %}
+      <a href="{{ url_for('asistencia', anio=anio_sig, mes=mes_sig) }}" class="btn btn-ghost btn-sm">{{ MESES[mes_sig] }} ▶</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {# Construir mapa fecha_str -> asistencia #}
+  {% set asist_map = {} %}
+  {% for a in asistencias %}{% if asist_map.update({a.fecha.strftime('%Y-%m-%d'): a}) %}{% endif %}{% endfor %}
+
+  <div class="grid-2">
+
+    <!-- ── Calendario ── -->
+    <div class="card">
+      <div class="card-header"><h3>📅 Calendario — {{ MESES[mes] }} {{ anio }}</h3></div>
+      <div class="card-body">
+        <div class="calendar">
+          <div class="cal-header">Dom</div><div class="cal-header">Lun</div>
+          <div class="cal-header">Mar</div><div class="cal-header">Mié</div>
+          <div class="cal-header">Jue</div><div class="cal-header">Vie</div>
+          <div class="cal-header">Sáb</div>
+          {# Celdas vacías antes del primer día #}
+          {% for _ in range(primer_dow_dom) %}<div class="cal-day other"></div>{% endfor %}
+          {# Días del mes #}
+          {% for d in range(1, dias_en_mes + 1) %}
+            {% set fecha_str = '%04d-%02d-%02d' | format(anio, mes, d) %}
+            {% set asist = asist_map.get(fecha_str) %}
+            {% set es_hoy = (anio == hoy.year and mes == hoy.month and d == hoy.day) %}
+            {% set es_futuro = (anio > hoy.year) or (anio == hoy.year and mes > hoy.month) or (anio == hoy.year and mes == hoy.month and d > hoy.day) %}
+            {% if asist %}
+              {% if asist.estado == 'Presente' %}
+                <div class="cal-day present" title="Presente">{{ d }}</div>
+              {% elif asist.estado == 'Tardanza' %}
+                <div class="cal-day" style="background:var(--amber-bg);color:var(--amber-tx);font-weight:600" title="Tardanza">{{ d }}</div>
+              {% elif 'Falta' in asist.estado %}
+                <div class="cal-day absent" title="{{ asist.estado }}">{{ d }}</div>
+              {% elif asist.estado == 'Descanso' %}
+                <div class="cal-day holiday" title="Descanso">{{ d }}</div>
+              {% else %}
+                <div class="cal-day" title="{{ asist.estado }}">{{ d }}</div>
+              {% endif %}
+            {% elif es_hoy %}
+              <div class="cal-day today">{{ d }}</div>
+            {% elif es_futuro %}
+              <div class="cal-day" style="opacity:.35">{{ d }}</div>
+            {% else %}
+              <div class="cal-day">{{ d }}</div>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <div class="cal-legend">
+          <span class="l-present">Asistió</span>
+          <span class="l-absent">Faltó</span>
+          <span class="l-holiday">Descanso</span>
+          <span class="l-today">Hoy</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Estadísticas + Tabla ── -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="stats-grid" style="grid-template-columns:1fr 1fr;margin-bottom:0;">
+        <div class="stat-card">
+          <div class="stat-icon green">✅</div>
+          <div class="stat-info">
+            <div class="stat-value">{{ (resumen.presentes or 0)|int }}</div>
+            <div class="stat-label">Días asistidos</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon amber">⏱️</div>
+          <div class="stat-info">
+            <div class="stat-value">{{ (resumen.tardanzas or 0)|int }}</div>
+            <div class="stat-label">Tardanzas</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon red">❌</div>
+          <div class="stat-info">
+            <div class="stat-value">{{ (resumen.faltas or 0)|int }}</div>
+            <div class="stat-label">Faltas</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:var(--border1)">🏖️</div>
+          <div class="stat-info">
+            <div class="stat-value">{{ (resumen.descansos or 0)|int }}</div>
+            <div class="stat-label">Descansos</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1">
+        <div class="card-header"><h3>📋 Registro Detallado</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th><th>Entrada</th><th>Salida</th><th>Estado</th><th>Observación</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if asistencias %}
+                {% for a in asistencias|sort(attribute='fecha', reverse=True) %}
+                <tr>
+                  <td>{{ a.fecha.strftime('%a %d/%m') }}</td>
+                  <td>{{ a.hora_entrada if a.hora_entrada else '—' }}</td>
+                  <td>{{ a.hora_salida  if a.hora_salida  else '—' }}</td>
+                  <td>
+                    {% if a.estado == 'Presente' %}
+                      <span class="badge badge-active">Presente</span>
+                    {% elif a.estado == 'Tardanza' %}
+                      <span class="badge badge-pending">Tardanza</span>
+                    {% elif 'Falta' in a.estado %}
+                      <span class="badge badge-inactive">{{ a.estado }}</span>
+                    {% elif a.estado == 'Descanso' %}
+                      <span class="badge" style="background:var(--border1);color:var(--text2)">Descanso</span>
+                    {% else %}
+                      <span class="badge">{{ a.estado }}</span>
+                    {% endif %}
+                  </td>
+                  <td style="font-size:.8rem;color:var(--text2)">{{ a.observacion or '' }}</td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                <tr><td colspan="5" style="text-align:center;color:var(--text3);padding:28px">
+                  Sin registros para este mes
+                </td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="{{ url_for('static', filename='chatbot_widget.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+
+{% block title %}Angel Divino - Gestión de Peticiones{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/chatbot_widget.css') }}">
+  <style>
+    @media (max-width: 900px) {
+      .grid-peticiones {
+        grid-template-columns: 1fr !important;
+      }
+    }
+  </style>
+{% endblock %}
+
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+
+  <!-- Modal Incidencia -->
+  <div id="modal-incidencia"
+    style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center;">
+    <div
+      style="background:var(--bg-card,#fff);border-radius:10px;padding:22px;max-width:480px;width:90%;max-height:80vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <strong id="mi-titulo" style="font-size:.95rem;">—</strong>
+        <button class="btn btn-ghost btn-sm" onclick="cerrarModal('modal-incidencia')">✕</button>
+      </div>
+      <div style="font-size:.82rem;color:var(--text-sub);margin-bottom:12px;" id="mi-meta">—</div>
+      <div
+        style="font-size:.85rem;padding:10px 12px;background:var(--row-alt,rgba(0,0,0,.03));border-radius:6px;border-left:3px solid var(--danger);line-height:1.5;"
+        id="mi-descripcion">—</div>
+      <div style="margin-top:10px;font-size:.82rem;color:var(--text-sub);" id="mi-personas"></div>
+    </div>
+  </div>
+
+  <!-- Modal Solicitud -->
+  <div id="modal-solicitud"
+    style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center;">
+    <div style="background:var(--bg-card,#fff);border-radius:10px;padding:22px;max-width:440px;width:90%;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <strong id="ms-titulo" style="font-size:.95rem;">—</strong>
+        <button class="btn btn-ghost btn-sm" onclick="cerrarModal('modal-solicitud')">✕</button>
+      </div>
+      <div
+        style="font-size:.85rem;padding:10px 12px;background:var(--row-alt,rgba(0,0,0,.03));border-radius:6px;border-left:3px solid var(--accent);line-height:1.5;"
+        id="ms-descripcion">—</div>
+      <div style="margin-top:10px;font-size:.82rem;color:var(--text-sub);" id="ms-respuesta"></div>
+    </div>
+  </div>
+
+  <div class="page-header">
+    <div>
+      <h1>Gestión de Peticiones e Incidencias</h1>
+      <p>Panel de control para atender solicitudes del personal</p>
+    </div>
+  </div>
+
+  <div class="grid-peticiones" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;">
+
+    <!-- ══ INCIDENCIAS ══ -->
+    <div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap;">
+        <h2 style="font-size:.95rem;font-weight:700;color:var(--text-main);margin:0;white-space:nowrap;">🔒
+          Incidencias</h2>
+        <div id="filtros-inc" class="filter-tabs" style="margin:0;flex:1;">
+          <button class="filter-tab active" onclick="filtrarIncidencias('todos',this)">Todos</button>
+          <button class="filter-tab" onclick="filtrarIncidencias('Recibido',this)">🟠 Recibido</button>
+          <button class="filter-tab" onclick="filtrarIncidencias('En investigación',this)">🔍 En
+            investigación</button>
+          <button class="filter-tab" onclick="filtrarIncidencias('Resuelto',this)">✅ Resuelto</button>
+          <button class="filter-tab" onclick="filtrarIncidencias('Archivado',this)">📁 Archivado</button>
+        </div>
+      </div>
+      <div id="lista-incidencias" class="petition-list"></div>
+    </div>
+
+    <!-- ══ SOLICITUDES ══ -->
+    <div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap;">
+        <h2 style="font-size:.95rem;font-weight:700;color:var(--text-main);margin:0;white-space:nowrap;">📋
+          Solicitudes</h2>
+        <div id="filtros-sol" class="filter-tabs" style="margin:0;flex:1;">
+          <button class="filter-tab active" onclick="filtrarSolicitudes('todos',this)">Todos</button>
+          <button class="filter-tab" onclick="filtrarSolicitudes('Pendiente',this)">⏳ Pendiente</button>
+          <button class="filter-tab" onclick="filtrarSolicitudes('En revisión',this)">🔍 En revisión</button>
+          <button class="filter-tab" onclick="filtrarSolicitudes('Aprobado',this)">✅ Aprobado</button>
+          <button class="filter-tab" onclick="filtrarSolicitudes('Denegado',this)">✗ Denegado</button>
+        </div>
+      </div>
+      <div id="lista-solicitudes" class="petition-list"></div>
+    </div>
+
+  </div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // ── Utilidades ──
+  const $ = id => document.getElementById(id);
+
+  function cerrarModal(id) { $(id).style.display = 'none'; }
+  ['modal-incidencia', 'modal-solicitud'].forEach(id => {
+    $(id).addEventListener('click', e => { if (e.target === $(id)) cerrarModal(id); });
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') ['modal-incidencia', 'modal-solicitud'].forEach(cerrarModal); });
+
+  async function apiPost(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  }
+
+
+  // ── Caché de datos ──
+  const cacheIncidencias = new Map();
+  const cacheSolicitudes = new Map();
+
+  // ── Filtros ──
+  let filtroIncidencias = 'todos';
+  let filtroSolicitudes = 'todos';
+
+  function filtrarIncidencias(estado, btn) {
+    filtroIncidencias = estado;
+    document.querySelectorAll('#filtros-inc .filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderIncidencias();
+  }
+
+  function filtrarSolicitudes(estado, btn) {
+    filtroSolicitudes = estado;
+    document.querySelectorAll('#filtros-sol .filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderSolicitudes();
+  }
+
+  function renderIncidencias() {
+    const data = [...cacheIncidencias.values()];
+    const filtrado = filtroIncidencias === 'todos' ? data : data.filter(i => i.estado === filtroIncidencias);
+    const cont = $('lista-incidencias');
+    cont.innerHTML = filtrado.length ? filtrado.map(tarjetaIncidencia).join('') : '<p style="color:var(--text-muted);padding:12px;">No hay incidencias.</p>';
+  }
+
+  function renderSolicitudes() {
+    const data = [...cacheSolicitudes.values()];
+    const filtrado = filtroSolicitudes === 'todos' ? data : data.filter(s => s.estado === filtroSolicitudes || (filtroSolicitudes === 'En revisión' && s.estado.startsWith('En r')));
+    const cont = $('lista-solicitudes');
+    cont.innerHTML = filtrado.length ? filtrado.map(tarjetaSolicitud).join('') : '<p style="color:var(--text-muted);padding:12px;">No hay solicitudes.</p>';
+  }
+
+  // ── Incidencias ──
+  async function cargarIncidencias() {
+    const data = await fetch('/listar_incidencias').then(r => r.json());
+    cacheIncidencias.clear();
+    data.forEach(i => cacheIncidencias.set(i.id_incidencia, i));
+    renderIncidencias();
+  }
+
+  function tarjetaIncidencia(i) {
+    const badge = { 'Recibido': 'badge-pending', 'En investigación': 'badge-info', 'Resuelto': 'badge-active', 'Archivado': 'badge-dark' };
+    const id = i.id_incidencia;
+
+    const botones = {
+      'Recibido': `<button class="btn btn-ghost btn-sm"     onclick="verYRevisar(${id})">👁 Ver</button>
+                       <button class="btn btn-secondary btn-sm" onclick="estadoIncidencia(${id},'Resuelto')">✓ Resuelto</button>
+                       <button class="btn btn-ghost btn-sm"     onclick="estadoIncidencia(${id},'Archivado')">📁 Archivar</button>`,
+      'En investigación': `<button class="btn btn-ghost btn-sm"     onclick="abrirIncidencia(${id})">👁 Ver</button>
+                       <button class="btn btn-secondary btn-sm" onclick="estadoIncidencia(${id},'Resuelto')">✓ Resuelto</button>
+                       <button class="btn btn-ghost btn-sm"     onclick="estadoIncidencia(${id},'Archivado')">📁 Archivar</button>`,
+      'Resuelto':  `<button class="btn btn-ghost btn-sm" onclick="abrirIncidencia(${id})">👁 Ver</button>`,
+      'Archivado': `<button class="btn btn-ghost btn-sm" onclick="abrirIncidencia(${id})">👁 Ver</button>`,
+    };
+
+    return `
+  <div class="petition-card">
+    <div class="petition-info" style="flex:1;">
+      <strong style="font-size:.88rem;">${i.tipo} — ${i.nombres} ${i.apellidos}</strong>
+      <small style="display:block;color:var(--text-sub);margin-top:2px;">${i.fecha_incidente} · ${i.lugar}${i.es_confidencial ? ' · <span style="color:var(--danger)">CONFIDENCIAL</span>' : ''}</small>
+    </div>
+    <span class="badge ${badge[i.estado] || ''}">${i.estado}</span>
+    <div class="petition-actions">${botones[i.estado] || ''}</div>
+  </div>`;
+  }
+
+  function abrirIncidencia(id) {
+    const i = cacheIncidencias.get(id);
+    $('mi-titulo').textContent = `${i.tipo} — ${i.nombres} ${i.apellidos}`;
+    $('mi-meta').textContent = `${i.fecha_incidente} · ${i.lugar} · Testigos: ${i.hay_testigos}`;
+    $('mi-descripcion').textContent = i.descripcion;
+    $('mi-personas').textContent = i.personas_involucradas ? `Involucrados: ${i.personas_involucradas}` : '';
+    $('modal-incidencia').style.display = 'flex';
+  }
+
+  async function verYRevisar(id) {
+    abrirIncidencia(id);
+    await apiPost(`/estado_incidencia/${id}`, { estado: 'En investigación' });
+    cargarIncidencias();
+  }
+
+  async function estadoIncidencia(id, estado) {
+    await apiPost(`/estado_incidencia/${id}`, { estado });
+    cargarIncidencias();
+  }
+
+  // ── Solicitudes ──
+  async function cargarSolicitudes() {
+    const data = await fetch('/listar_solicitudes_admin').then(r => r.json());
+    cacheSolicitudes.clear();
+    data.forEach(s => cacheSolicitudes.set(s.id_solicitud, s));
+    renderSolicitudes();
+  }
+
+  function tarjetaSolicitud(s) {
+    const badge = { 'Pendiente': 'badge-pending', 'Aprobado': 'badge-active', 'Denegado': 'badge-danger' };
+    const badgeClass = badge[s.estado] || (s.estado.startsWith('En r') ? 'badge-info' : '');
+    const id = s.id_solicitud;
+
+    const botonesActivo = `<button class="btn btn-ghost btn-sm"     onclick="verYRevisarSolicitud(${id})">👁 Ver</button>
+                        <button class="btn btn-secondary btn-sm" onclick="estadoSolicitud(${id},'Aprobado')">✓ Aprobar</button>
+                        <button class="btn btn-danger btn-sm"    onclick="estadoSolicitud(${id},'Denegado')">✗ Denegar</button>`;
+
+    const botonesVer = `<button class="btn btn-ghost btn-sm" onclick="abrirSolicitud(${id})">👁 Ver</button>`;
+
+    const activo = s.estado === 'Pendiente' || s.estado.startsWith('En r');
+
+    return `
+  <div class="petition-card">
+    <div class="petition-info" style="flex:1;">
+      <strong style="font-size:.88rem;">${s.tipo} — ${s.nombres} ${s.apellidos}</strong>
+      <small style="display:block;color:var(--text-sub);margin-top:2px;">${s.cargo} · ${s.ruta} · ${s.enviado_en}</small>
+    </div>
+    <span class="badge ${badgeClass}">${s.estado}</span>
+    <div class="petition-actions">${activo ? botonesActivo : botonesVer}</div>
+  </div>`;
+  }
+
+  function abrirSolicitud(id) {
+    const s = cacheSolicitudes.get(id);
+    $('ms-titulo').textContent = `${s.tipo} — ${s.nombres} ${s.apellidos}`;
+    $('ms-descripcion').textContent = s.descripcion;
+    $('ms-respuesta').textContent = s.respuesta_rrhh || 'Sin respuesta aún';
+    $('modal-solicitud').style.display = 'flex';
+  }
+
+  async function verYRevisarSolicitud(id) {
+    abrirSolicitud(id);
+    await apiPost(`/estado_solicitud/${id}`, { estado: 'En revisión' });
+    cargarSolicitudes();
+  }
+
+  async function estadoSolicitud(id, estado) {
+    await apiPost(`/estado_solicitud/${id}`, { estado });
+    cargarSolicitudes();
+  }
+
+  // ── Arrancar ──
+  cargarIncidencias();
+  cargarSolicitudes();
+</script>
+<script src="{{ url_for('static', filename='chatbot_widget.js') }}"></script>
+{% endblock %}

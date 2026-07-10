@@ -1,0 +1,437 @@
+{% extends "base.html" %}
+
+{% block title %}Angel Divino - Panel de Postulante{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/chatbot_widget.css') }}">
+{% endblock %}
+
+{% block nav_ofertas %}active{% endblock %}
+
+{% block content %}
+
+  <!-- ═══════════════════════════════════════════════════
+       MODAL POSTULAR  (rol 3 — postulante)
+       El título de la oferta se inyecta en el <h3>
+  ════════════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="modalPostular">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="tituloModalPostular">📋 Postular a Oferta Laboral</h3>
+        <button type="button" class="btn btn-ghost btn-sm cerrar-postular" style="cursor:pointer;">✕ Cerrar</button>
+      </div>
+
+      <form action="/ofertas/postular" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="id_oferta" id="inputOfertaId">
+
+        <div class="form-grid">
+          <div class="form-group" style="grid-column:span 2">
+            <label class="form-label">Mensaje / Presentación</label>
+            <textarea name="carta_presentacion" class="form-control"
+              placeholder="Cuéntanos brevemente por qué eres el candidato ideal..."></textarea>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 10px;">
+          <label class="form-label">Currículum Vitae (PDF o Word) *</label>
+          <div class="file-upload">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M4 16l4-4 4 4M12 12V20M8 12V4h8v4h4l-4 4" />
+            </svg>
+            <p>Selecciona tu archivo de CV</p>
+            <input type="file" name="cv_archivo" accept=".pdf,.doc,.docx" required style="margin-top: 8px;">
+            <br><small>PDF, DOC, DOCX — máx. 5MB</small>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:10px;">
+          <button type="button" class="btn btn-ghost cerrar-postular" style="cursor:pointer;">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Enviar Postulación</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if session.id_rol == 1 %}
+  <!-- ═══════════════════════════════════════════════════
+       MODAL CREAR OFERTA  (rol 1 — RRHH)
+  ════════════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="modalCrearOferta">
+    <div class="modal-box" style="max-width:680px;">
+      <div class="modal-header">
+        <h3>✏️ Crear Oferta Laboral</h3>
+        <button type="button" class="btn btn-ghost btn-sm cerrar-crear" style="cursor:pointer;">✕ Cerrar</button>
+      </div>
+
+      <form action="/admin/ofertas/guardar" method="POST">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Título del puesto *</label>
+            <input type="text" name="titulo" class="form-control" placeholder="Ej: Conductor de Ruta Sur" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Área / Departamento *</label>
+            <select name="id_departamento" class="form-control" required>
+              <option value="">— Seleccionar —</option>
+              <option value="1">Operaciones</option>
+              <option value="2">Administración</option>
+              <option value="3">Mecánica y Taller</option>
+              <option value="4">Recursos Humanos</option>
+              <option value="5">Finanzas</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ruta / Zona</label>
+            <select name="id_ruta" class="form-control">
+              <option value="">— Seleccionar —</option>
+              <option value="1">Ruta Norte</option>
+              <option value="2">Ruta Sur</option>
+              <option value="3">Ruta Centro</option>
+              <option value="4">Oficina Central</option>
+              <option value="5">Taller Central</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tipo de jornada</label>
+            <select name="tipo_jornada" class="form-control">
+              <option value="Tiempo completo">Tiempo completo</option>
+              <option value="Medio tiempo">Medio tiempo</option>
+              <option value="Por horas">Por horas</option>
+              <option value="Temporal">Temporal</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fecha límite *</label>
+            <input type="date" name="fecha_limite" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Vacantes</label>
+            <input type="number" name="vacantes" class="form-control" value="1" min="1">
+          </div>
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+          <label class="form-label">Descripción del puesto *</label>
+          <textarea name="descripcion" class="form-control" style="min-height:100px;"
+            placeholder="Describe las funciones y responsabilidades..." required></textarea>
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+          <label class="form-label">Requisitos</label>
+          <textarea name="requisitos" class="form-control"
+            placeholder="Estudios, licencias, experiencia mínima..."></textarea>
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+          <label class="form-label">Beneficios ofrecidos</label>
+          <textarea name="beneficios" class="form-control"
+            placeholder="Sueldo, seguro, movilidad, uniformes..."></textarea>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+          <button type="button" class="btn btn-ghost cerrar-crear" style="cursor:pointer;">Cancelar</button>
+          <button type="submit" name="estado" value="Borrador" class="btn btn-ghost">Guardar borrador</button>
+          <button type="submit" name="estado" value="Publicada" class="btn btn-primary">🚀 Publicar Oferta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       MODAL EDITAR OFERTA  (rol 1 — RRHH)
+  ════════════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="modalEditarOferta">
+    <div class="modal-box" style="max-width:680px;">
+      <div class="modal-header">
+        <h3>✏️ Editar Oferta Laboral</h3>
+        <button type="button" class="btn btn-ghost btn-sm cerrar-editar" style="cursor:pointer;">✕ Cerrar</button>
+      </div>
+
+      <form id="formEditarOferta" action="" method="POST">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Título del puesto *</label>
+            <input type="text" name="titulo" id="edit_titulo" class="form-control"
+              placeholder="Ej: Conductor de Ruta Sur" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Área / Departamento *</label>
+            <select name="id_departamento" id="edit_departamento" class="form-control" required>
+              <option value="">— Seleccionar —</option>
+              <option value="1">Operaciones</option>
+              <option value="2">Administración</option>
+              <option value="3">Mecánica y Taller</option>
+              <option value="4">Recursos Humanos</option>
+              <option value="5">Finanzas</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ruta / Zona</label>
+            <select name="id_ruta" id="edit_ruta" class="form-control">
+              <option value="">— Seleccionar —</option>
+              <option value="1">Ruta Norte</option>
+              <option value="2">Ruta Sur</option>
+              <option value="3">Ruta Centro</option>
+              <option value="4">Oficina Central</option>
+              <option value="5">Taller Central</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tipo de jornada</label>
+            <select name="tipo_jornada" id="edit_jornada" class="form-control">
+              <option value="Tiempo completo">Tiempo completo</option>
+              <option value="Medio tiempo">Medio tiempo</option>
+              <option value="Por horas">Por horas</option>
+              <option value="Temporal">Temporal</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fecha límite *</label>
+            <input type="date" name="fecha_limite" id="edit_fecha_limite" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Vacantes</label>
+            <input type="number" name="vacantes" id="edit_vacantes" class="form-control" min="1">
+          </div>
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+          <label class="form-label">Descripción del puesto *</label>
+          <textarea name="descripcion" id="edit_descripcion" class="form-control" style="min-height:100px;"
+            placeholder="Describe las funciones y responsabilidades..." required></textarea>
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+          <label class="form-label">Requisitos</label>
+          <textarea name="requisitos" id="edit_requisitos" class="form-control"
+            placeholder="Estudios, licencias, experiencia mínima..."></textarea>
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+          <label class="form-label">Beneficios ofrecidos</label>
+          <textarea name="beneficios" id="edit_beneficios" class="form-control"
+            placeholder="Sueldo, seguro, movilidad, uniformes..."></textarea>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+          <button type="button" class="btn btn-ghost cerrar-editar" style="cursor:pointer;">Cancelar</button>
+          <button type="submit" name="estado" value="Borrador" class="btn btn-ghost">Guardar borrador</button>
+          <button type="submit" name="estado" value="Publicada" class="btn btn-primary">💾 Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ═══════════════════════════════════════════════════
+       CABECERA DE PÁGINA
+  ════════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div>
+      <h1>Ofertas Laborales</h1>
+      <p>Explora las posiciones disponibles en Angel Divino</p>
+    </div>
+    <div class="actions">
+      <select id="filtroArea" class="form-control" style="width:auto; padding:8px 12px; font-size:.85rem;">
+        <option value="">Todas las áreas</option>
+        <option value="operaciones">Operaciones</option>
+        <option value="administración">Administración</option>
+        <option value="mecánica y taller">Mecánica y Taller</option>
+        <option value="recursos humanos">Recursos Humanos</option>
+        <option value="finanzas">Finanzas</option>
+      </select>
+      {% if session.id_rol == 1 %}
+      <button class="btn btn-primary btn-sm" id="abrirCrearOferta" style="cursor:pointer;">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="16" />
+          <line x1="8" y1="12" x2="16" y2="12" />
+        </svg>
+        Crear Oferta
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if session.id_rol == 3 %}
+  <div class="alert alert-info">ℹ️ Para postularte a una oferta, haz clic en el botón "Postular" de la tarjeta correspondiente.</div>
+  {% endif %}
+
+  <!-- ═══════════════════════════════════════════════════
+       GRID DE TARJETAS
+  ════════════════════════════════════════════════════ -->
+  <div class="job-grid">
+    {% for o in ofertas %}
+    <div class="job-card" data-departamento="{{ o.departamento | lower }}">
+      <div class="job-card-header">
+        <div>
+          <h4>{{ o.titulo }}</h4>
+          <div class="job-meta">📍 {{ o.ruta }} — {{ o.tipo_jornada }}</div>
+        </div>
+        <span class="badge badge-active">{{ o.estado }}</span>
+      </div>
+
+      <p>{{ o.descripcion }}</p>
+
+      <div style="margin: 8px 0; font-size: 0.85rem; color: #666;">
+        <strong>Requisitos:</strong> {{ o.requisitos or 'No especificado' }} <br>
+        <strong>Beneficios:</strong> {{ o.beneficios or 'No especificado' }}
+      </div>
+
+      <!-- ── Footer de tarjeta ─────────────────────────── -->
+      <div class="job-footer" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span class="job-meta" style="flex:1; min-width:0;">
+          🗓️ Límite: {{ o.fecha_limite }} | Vacantes: {{ o.vacantes }}
+        </span>
+
+        <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+
+          {% if session.id_rol == 1 %}
+          <!-- Botón Editar -->
+          <button type="button"
+            class="btn btn-sm abrir-editar"
+            style="background:#f0a500; color:#fff; border:none; cursor:pointer;"
+            data-id="{{ o.id_oferta }}"
+            data-titulo="{{ o.titulo }}"
+            data-departamento="{{ o.id_departamento if o.id_departamento else '' }}"
+            data-ruta="{{ o.id_ruta if o.id_ruta else '' }}"
+            data-jornada="{{ o.tipo_jornada }}"
+            data-fechalimite="{{ o.fecha_limite }}"
+            data-vacantes="{{ o.vacantes }}"
+            data-descripcion="{{ o.descripcion | replace('\"', '&quot;') }}"
+            data-requisitos="{{ o.requisitos or '' | replace('\"', '&quot;') }}"
+            data-beneficios="{{ o.beneficios or '' | replace('\"', '&quot;') }}">
+            ✏️ Editar
+          </button>
+
+          <!-- Botón Eliminar -->
+          <form action="/admin/ofertas/eliminar/{{ o.id_oferta }}" method="POST"
+            onsubmit="return confirm('¿Estás seguro de que deseas eliminar esta oferta laboral?');"
+            style="margin:0;">
+            <button type="submit" class="btn btn-danger-gradient btn-sm">
+              🗑️ Eliminar
+            </button>
+          </form>
+          {% endif %}
+
+          {% if session.id_rol == 3 %}
+          <button class="btn btn-primary btn-sm abrir-postular"
+            data-id="{{ o.id_oferta }}"
+            data-titulo="{{ o.titulo }}"
+            style="cursor:pointer;">
+            Postular
+          </button>
+          {% endif %}
+
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <p>No hay ofertas de trabajo publicadas en este momento.</p>
+    {% endfor %}
+  </div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // ══════════════════════════════════════════
+  // FILTRO POR ÁREA
+  // ══════════════════════════════════════════
+  const filtroArea = document.getElementById('filtroArea');
+
+  function filtrarTarjetas() {
+    // El value del option es el nombre exacto del departamento en BD (o vacío = todos)
+    const termino = filtroArea.value.toLowerCase().trim();
+    document.querySelectorAll('.job-card').forEach(card => {
+      const dep = (card.dataset.departamento || '').toLowerCase();
+      card.style.display = (!termino || dep.includes(termino) || termino.includes(dep)) ? '' : 'none';
+    });
+  }
+
+  filtroArea.addEventListener('change', filtrarTarjetas);
+
+  // ══════════════════════════════════════════
+  // MODAL POSTULAR
+  // ══════════════════════════════════════════
+  const modalPostular      = document.getElementById('modalPostular');
+  const inputOfertaId      = document.getElementById('inputOfertaId');
+  const tituloModalPostular = document.getElementById('tituloModalPostular');
+
+  document.querySelectorAll('.abrir-postular').forEach(btn => {
+    btn.addEventListener('click', () => {
+      inputOfertaId.value          = btn.dataset.id;
+      tituloModalPostular.textContent = '📋 Postular — ' + btn.dataset.titulo;
+      modalPostular.classList.add('open');
+    });
+  });
+
+  document.querySelectorAll('.cerrar-postular').forEach(btn => {
+    btn.addEventListener('click', () => modalPostular.classList.remove('open'));
+  });
+
+  modalPostular.addEventListener('click', e => {
+    if (e.target === modalPostular) modalPostular.classList.remove('open');
+  });
+
+  // ══════════════════════════════════════════
+  // MODAL CREAR OFERTA  (rol 1)
+  // ══════════════════════════════════════════
+  const modalCrear   = document.getElementById('modalCrearOferta');
+  const btnAbrirCrear = document.getElementById('abrirCrearOferta');
+
+  if (modalCrear && btnAbrirCrear) {
+    btnAbrirCrear.addEventListener('click', () => modalCrear.classList.add('open'));
+
+    document.querySelectorAll('.cerrar-crear').forEach(btn => {
+      btn.addEventListener('click', () => modalCrear.classList.remove('open'));
+    });
+
+    modalCrear.addEventListener('click', e => {
+      if (e.target === modalCrear) modalCrear.classList.remove('open');
+    });
+  }
+
+  // ══════════════════════════════════════════
+  // MODAL EDITAR OFERTA  (rol 1)
+  // ══════════════════════════════════════════
+  const modalEditar   = document.getElementById('modalEditarOferta');
+  const formEditar    = document.getElementById('formEditarOferta');
+
+  if (modalEditar) {
+    document.querySelectorAll('.abrir-editar').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+
+        // Apuntar el action del form a la ruta de actualización
+        formEditar.action = '/admin/ofertas/actualizar/' + id;
+
+        // Rellenar campos con los datos actuales de la tarjeta
+        document.getElementById('edit_titulo').value        = btn.dataset.titulo       || '';
+        document.getElementById('edit_departamento').value  = btn.dataset.departamento || '';
+        document.getElementById('edit_ruta').value          = btn.dataset.ruta         || '';
+        document.getElementById('edit_jornada').value       = btn.dataset.jornada      || 'Tiempo completo';
+        document.getElementById('edit_fecha_limite').value  = btn.dataset.fechalimite  || '';
+        document.getElementById('edit_vacantes').value      = btn.dataset.vacantes     || '1';
+        document.getElementById('edit_descripcion').value   = btn.dataset.descripcion  || '';
+        document.getElementById('edit_requisitos').value    = btn.dataset.requisitos   || '';
+        document.getElementById('edit_beneficios').value    = btn.dataset.beneficios   || '';
+
+        modalEditar.classList.add('open');
+      });
+    });
+
+    document.querySelectorAll('.cerrar-editar').forEach(btn => {
+      btn.addEventListener('click', () => modalEditar.classList.remove('open'));
+    });
+
+    modalEditar.addEventListener('click', e => {
+      if (e.target === modalEditar) modalEditar.classList.remove('open');
+    });
+  }
+
+  // ══════════════════════════════════════════
+  // ESC — cerrar cualquier modal abierto
+  // ══════════════════════════════════════════
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      modalPostular.classList.remove('open');
+      if (modalCrear)  modalCrear.classList.remove('open');
+      if (modalEditar) modalEditar.classList.remove('open');
+    }
+  });
+</script>
+<script src="{{ url_for('static', filename='chatbot_widget.js') }}"></script>
+{% endblock %}
